@@ -1,3 +1,4 @@
+import { SelectorFecha } from '../../componentes/SelectorFecha';
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Plus } from 'lucide-react';
@@ -124,9 +125,9 @@ export default function ReservasSG() {
               <SelectSimple value={ed?.ciudadId ?? ''} vacio="Sin ciudad" onChange={(x) => setEd({ ...ed!, ciudadId: x })} opciones={ciudades.map((c) => ({ value: c.id, label: c.nombre }))} />
             </Campo>
             <Campo label="Número de personas" requerido><Input type="number" inputMode="numeric" min={1} value={ed?.numPersonas ?? ''} onChange={(e) => setEd({ ...ed!, numPersonas: e.target.value })} /></Campo>
-            <Campo label="Salida" requerido><Input type="datetime-local" value={ed?.salida ?? ''} onChange={(e) => setEd({ ...ed!, salida: e.target.value })} /></Campo>
+            <Campo label="Salida" requerido><SelectorFecha conHora value={ed?.salida ?? ''} onChange={(x) => setEd({ ...ed!, salida: x })} /></Campo>
             <Campo label="Regreso" requerido error={ed?.salida && ed.regreso && ed.regreso <= ed.salida ? 'Debe ser posterior a la salida' : undefined}>
-              <Input type="datetime-local" value={ed?.regreso ?? ''} onChange={(e) => setEd({ ...ed!, regreso: e.target.value })} />
+              <SelectorFecha conHora value={ed?.regreso ?? ''} onChange={(x) => setEd({ ...ed!, regreso: x })} />
             </Campo>
             <fieldset className="grid gap-2">
               <legend className="mb-1 text-sm font-medium">Vehículos</legend>

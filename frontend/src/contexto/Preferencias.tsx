@@ -43,7 +43,7 @@ export function aplicar(p: Preferencias) {
   raiz.dataset.texto = p.texto;
   raiz.dataset.movimiento = p.sinMovimiento ? 'reducido' : 'normal';
   raiz.dataset.daltonismo = p.daltonismo ? 'si' : 'no';
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', oscuro ? '#09090b' : '#ffffff');
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', oscuro ? '#070d26' : '#ffffff');
 }
 
 interface Contexto {

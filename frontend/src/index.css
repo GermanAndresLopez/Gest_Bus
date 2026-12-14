@@ -33,6 +33,7 @@
     --border: 240 6% 90%;
     --input: 240 4% 56%;                  /* borde de campos: ≥ 3:1 contra el fondo (HIG: color › contrast) */
     --ring: 207 80% 38%;                  /* anillo de foco: azul, 5,7:1 sobre blanco */
+    --segmento-activo: 0 0% 100%;
     --radius: 0.5rem;
     --sidebar-background: 240 5% 98%;
     --sidebar-foreground: 240 5% 26%;
@@ -47,7 +48,7 @@
     /* Profundidad: sombras en capas, suaves (sutil premium). */
     --sombra-1: 0 1px 2px hsl(240 10% 4% / 0.05), 0 1px 1px hsl(240 10% 4% / 0.03);
     --sombra-2: 0 1px 2px hsl(240 10% 4% / 0.04), 0 4px 12px -2px hsl(240 10% 4% / 0.08), 0 12px 24px -8px hsl(240 10% 4% / 0.06);
-    --sombra-3: 0 2px 4px hsl(240 10% 4% / 0.05), 0 12px 28px -6px hsl(240 10% 4% / 0.14), 0 24px 48px -12px hsl(240 10% 4% / 0.10);
+    --sombra-3: 0 0 0 1px hsl(227 40% 34% / 0.65), 0 2px 4px hsl(240 10% 4% / 0.05), 0 12px 28px -6px hsl(240 10% 4% / 0.14), 0 24px 48px -12px hsl(240 10% 4% / 0.10);
     --halo-primario: 123 56% 24%;
     /* Acentos para identificar secciones y datos (≥ 3:1 sobre blanco). */
     --ac-azul: 217 88% 46%; --ac-violeta: 262 62% 52%; --ac-ambar: 32 96% 38%; --ac-cian: 187 92% 31%; --ac-rosa: 335 74% 46%;
@@ -56,46 +57,52 @@
   }
 
   .dark {
+    /* Modo oscuro «azul noche»: fondo, tarjetas y fichas en tres escalones de azul marino; el verde de marca es el único acento. */
     color-scheme: dark;
-    --background: 240 10% 4%;
-    --foreground: 240 5% 96%;
-    --card: 240 8% 7%;
-    --card-foreground: 240 5% 96%;
-    --popover: 240 8% 8%;
-    --popover-foreground: 240 5% 96%;
-    --primary: 123 42% 52%;
-    --primary-foreground: 240 10% 4%;
-    --secondary: 240 5% 14%;
-    --secondary-foreground: 240 5% 96%;
-    --muted: 240 5% 13%;
-    --muted-foreground: 240 5% 68%;
-    --accent: 240 5% 15%;
-    --accent-foreground: 240 5% 96%;
-    --destructive: 0 72% 60%;
-    --destructive-foreground: 240 10% 4%;
+    --background: 226 67% 9%;             /* fondo de página  #070d26 */
+    --foreground: 0 0% 100%;           /* títulos en blanco puro, como la referencia */
+    --card: 228 60% 17%;                  /* tarjetas         #111c44 */
+    --card-foreground: 0 0% 100%;
+    --popover: 228 55% 22%;               /* lo que flota (menús, ventanas) va un escalón MÁS CLARO que la tarjeta: elevación */
+    --popover-foreground: 0 0% 100%;
+    --primary: 123 42% 52%;               /* verde UPC, más claro para fondo oscuro */
+    --primary-foreground: 226 67% 9%;
+    --secondary: 227 47% 22%;             /* fichas y fondos de control  ≈#1d2955 */
+    --secondary-foreground: 220 30% 97%;
+    --muted: 227 47% 20%;                 /* ≈#1b254b */
+    --muted-foreground: 224 33% 74%;      /* ≈#a3aed0 */
+    --accent: 227 47% 22%;
+    --accent-foreground: 220 30% 97%;
+    --destructive: 0 80% 68%;             /* 5,5:1 sobre la tarjeta */
+    --destructive-foreground: 226 67% 9%;
     --success: 123 42% 54%;
-    --success-foreground: 240 10% 4%;
-    --warning: 38 95% 56%;
-    --warning-foreground: 240 10% 4%;
-    --info: 207 90% 64%;
-    --info-foreground: 240 10% 4%;
-    --border: 240 5% 18%;
-    --input: 240 5% 42%;
-    --ring: 207 90% 64%;
-    --sidebar-background: 240 8% 6%;
-    --sidebar-foreground: 240 5% 80%;
+    --success-foreground: 226 67% 9%;
+    --warning: 38 95% 58%;
+    --warning-foreground: 226 67% 9%;
+    --info: 207 90% 66%;
+    --info-foreground: 226 67% 9%;
+    --border: 228 45% 21%;                /* separadores casi invisibles: la jerarquía la dan los escalones de color, no las líneas */
+    --input: 227 30% 55%;                 /* borde de campos ≥ 3:1 sobre tarjeta (3,7) y sobre ventanas (3,2) */
+    --ring: 123 42% 52%;
+    --sidebar-background: 227 62% 13%;    /* la barra lateral es un escalón más clara que la página */
+    --sidebar-foreground: 224 33% 82%;
     --sidebar-primary: 123 42% 52%;
-    --sidebar-primary-foreground: 240 10% 4%;
-    --sidebar-accent: 240 5% 14%;
-    --sidebar-accent-foreground: 240 5% 96%;
-    --sidebar-border: 240 5% 15%;
-    --sidebar-ring: 207 90% 64%;
-    --sombra-1: 0 1px 2px hsl(0 0% 0% / 0.4);
-    --sombra-2: 0 1px 2px hsl(0 0% 0% / 0.4), 0 6px 16px -4px hsl(0 0% 0% / 0.5);
-    --sombra-3: 0 2px 4px hsl(0 0% 0% / 0.4), 0 16px 32px -8px hsl(0 0% 0% / 0.6);
+    --sidebar-primary-foreground: 226 67% 9%;
+    --sidebar-accent: 227 47% 20%;
+    --sidebar-accent-foreground: 220 30% 97%;
+    --sidebar-border: 227 62% 13%;
+    --sidebar-ring: 123 42% 52%;
+    /* Sombras suaves y difusas, sin filo claro: las superficies se separan por escalón de color, como en la referencia. */
+    --sombra-1: 0 6px 18px -6px hsl(226 80% 3% / 0.45);
+    --sombra-2: 0 10px 28px -8px hsl(226 80% 3% / 0.55);
+    --sombra-3: 0 18px 44px -10px hsl(226 80% 3% / 0.65);
     --halo-primario: 123 42% 52%;
+    --segmento-activo: 227 40% 32%;       /* pastilla elegida de un control segmentado: más clara que su pista */
     --ac-azul: 217 92% 68%; --ac-violeta: 262 85% 74%; --ac-ambar: 38 96% 58%; --ac-cian: 187 85% 52%; --ac-rosa: 335 85% 70%;
   }
+
+  /* Modo oscuro: títulos en negrita (700) y blancos; el texto de apoyo ya va en gris azulado (--muted-foreground). */
+  .dark h1, .dark h2, .dark h3 { font-weight: 700; letter-spacing: -0.01em; }
 
   /* Material translúcido (HIG: materials): desenfoque + saturación; el borde superior claro es la luz sobre el vidrio. */
   .material {
@@ -107,6 +114,7 @@
     .material { background-color: hsl(var(--background)); -webkit-backdrop-filter: none; backdrop-filter: none; }
   }
   @media (prefers-contrast: more) {
+    .dark { --muted-foreground: 224 33% 84%; --border: 227 40% 38%; --input: 227 30% 66%; --sidebar-border: 227 40% 34%; }
     .material { background-color: hsl(var(--background)); -webkit-backdrop-filter: none; backdrop-filter: none; }
   }
   /* Al cambiar de tema los colores se funden en lugar de saltar (evita el destello brusco claro↔oscuro). */

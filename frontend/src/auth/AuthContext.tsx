@@ -9,6 +9,7 @@ interface AuthCtx {
   cargando: boolean;
   iniciarSesion: (correo: string, password: string) => Promise<void>;
   cerrarSesion: () => Promise<void>;
+  actualizarPerfil: (datos: { nombre: string; correo: string }) => Promise<void>;
   tieneRol: (...roles: Rol[]) => boolean;
 }
 
@@ -47,10 +48,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     navegar('/login');
   }, [navegar, qc]);
 
+  const actualizarPerfil = useCallback(async (datos: { nombre: string; correo: string }) => {
+    setUsuario(await repos.auth.actualizarPerfil(datos));
+  }, []);
+
   const valor = useMemo<AuthCtx>(() => ({
-    usuario, cargando, iniciarSesion, cerrarSesion,
+    usuario, cargando, iniciarSesion, cerrarSesion, actualizarPerfil,
     tieneRol: (...roles) => !!usuario && roles.includes(usuario.rol),
-  }), [usuario, cargando, iniciarSesion, cerrarSesion]);
+  }), [usuario, cargando, iniciarSesion, cerrarSesion, actualizarPerfil]);
 
   return <Ctx.Provider value={valor}>{children}</Ctx.Provider>;
 }

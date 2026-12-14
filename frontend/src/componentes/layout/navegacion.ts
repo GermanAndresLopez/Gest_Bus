@@ -1,5 +1,5 @@
 import type { LucideIcon } from 'lucide-react';
-import { Armchair, BarChart3, Bus, CalendarDays, ClipboardCheck, FileText, Folders, GraduationCap, History, House, Users, Warehouse } from 'lucide-react';
+import { Armchair, BarChart3, FileDown, Bus, CalendarDays, ClipboardCheck, FileText, Folders, GraduationCap, History, House, Users, Warehouse } from 'lucide-react';
 import type { Rol } from '../../dominio/tipos';
 
 export type Grupo = 'Inicio' | 'Solicitudes' | 'Flota' | 'Reportes' | 'Administración';
@@ -7,8 +7,8 @@ export const GRUPOS: Grupo[] = ['Inicio', 'Solicitudes', 'Flota', 'Reportes', 'A
 
 import type { Tono } from '../../lib/acentos';
 
-/** Color de cada grupo del menú (identifica la zona de un vistazo). */
-export const TONO_GRUPO: Record<Grupo, Tono> = { Inicio: 'verde', Solicitudes: 'azul', Flota: 'cian', Reportes: 'violeta', 'Administración': 'rosa' };
+/** Todos los grupos usan el acento de marca; la zona se distingue por el título del grupo. */
+export const TONO_GRUPO: Record<Grupo, Tono> = { Inicio: 'verde', Solicitudes: 'verde', Flota: 'verde', Reportes: 'verde', 'Administración': 'verde' };
 
 export interface Enlace { a: string; texto: string; corto?: string; icono: LucideIcon; roles: Rol[]; grupo: Grupo }
 
@@ -23,7 +23,8 @@ export const ENLACES: Enlace[] = [
   { a: '/flota/vehiculos', texto: 'Vehículos y bloqueos', corto: 'Vehículos', icono: Warehouse, roles: ['servicios_generales', 'admin'], grupo: 'Flota' },
   { a: '/flota/reservas', texto: 'Reservas de Servicios Generales', corto: 'Reservas', icono: Armchair, roles: ['servicios_generales', 'vicerrectoria', 'admin'], grupo: 'Flota' },
   { a: '/contratos', texto: 'Contratos de transporte', corto: 'Contratos', icono: FileText, roles: ['vicerrectoria', 'admin'], grupo: 'Flota' },
-  { a: '/reportes', texto: 'Reportes y exportación', corto: 'Reportes', icono: BarChart3, roles: ['jefe_departamento', 'vicerrectoria', 'admin'], grupo: 'Reportes' },
+  { a: '/estadisticas', texto: 'Estadísticas', icono: BarChart3, roles: ['jefe_departamento', 'vicerrectoria', 'admin'], grupo: 'Reportes' },
+  { a: '/reportes', texto: 'Reportes y exportación', corto: 'Reportes', icono: FileDown, roles: ['vicerrectoria', 'admin'], grupo: 'Reportes' },
   { a: '/admin/usuarios', texto: 'Usuarios', icono: Users, roles: ['admin'], grupo: 'Administración' },
   { a: '/admin/catalogos', texto: 'Catálogos y parámetros', corto: 'Catálogos', icono: Folders, roles: ['admin'], grupo: 'Administración' },
   { a: '/admin/auditoria', texto: 'Auditoría', icono: History, roles: ['admin'], grupo: 'Administración' },

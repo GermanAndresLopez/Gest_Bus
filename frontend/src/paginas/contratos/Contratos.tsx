@@ -1,3 +1,4 @@
+import { SelectorFecha } from '../../componentes/SelectorFecha';
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Info, Pencil, Plus } from 'lucide-react';
@@ -112,9 +113,9 @@ export default function Contratos() {
             <Campo label="Objeto"><Textarea rows={2} value={c?.objeto ?? ''} onChange={(e) => setC({ ...c, objeto: e.target.value })} /></Campo>
             <Campo label="Valor (COP)"><Input type="number" inputMode="numeric" min={0} value={c?.valor ?? ''} onChange={(e) => setC({ ...c, valor: e.target.value })} /></Campo>
             <div className="grid gap-3 sm:grid-cols-2">
-              <Campo label="Inicio" requerido><Input type="date" value={c?.fechaInicio ?? ''} onChange={(e) => setC({ ...c, fechaInicio: e.target.value })} /></Campo>
+              <Campo label="Inicio" requerido><SelectorFecha value={c?.fechaInicio ?? ''} onChange={(x) => setC({ ...c, fechaInicio: x })} /></Campo>
               <Campo label="Fin" requerido error={fechasInvalidas ? 'Debe ser igual o posterior al inicio' : undefined}>
-                <Input type="date" value={c?.fechaFin ?? ''} onChange={(e) => setC({ ...c, fechaFin: e.target.value })} />
+                <SelectorFecha value={c?.fechaFin ?? ''} onChange={(x) => setC({ ...c, fechaFin: x })} />
               </Campo>
             </div>
           </div>

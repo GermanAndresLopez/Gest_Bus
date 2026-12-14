@@ -13,6 +13,8 @@ export interface AuthRepo {
   recuperarPassword(correo: string): Promise<void>;
   /** Establece una nueva contraseña (tras el enlace de recuperación o desde "cambiar contraseña"). */
   cambiarPassword(nueva: string, actual?: string): Promise<void>;
+  /** El propio usuario corrige su nombre y su correo. Devuelve el usuario ya actualizado. */
+  actualizarPerfil(datos: { nombre: string; correo: string }): Promise<Usuario>;
   /** Avisa cuando cambia la sesión. Devuelve la función para cancelar. */
   alCambiarSesion(cb: (evento: 'cerrada' | 'recuperacion' | 'activa') => void): () => void;
 }

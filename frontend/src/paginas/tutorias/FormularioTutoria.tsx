@@ -1,3 +1,4 @@
+import { SelectorFecha } from '../../componentes/SelectorFecha';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useFieldArray, useForm } from 'react-hook-form';
@@ -167,8 +168,8 @@ export default function FormularioTutoria() {
 
         <Seccion titulo="Fechas">
           <div className="grid gap-4 md:grid-cols-3">
-            <Campo label="Fecha de salida" requerido error={errors.fechaSalida?.message}><Input type="date" {...register('fechaSalida')} /></Campo>
-            <Campo label="Fecha de regreso" requerido error={errors.fechaRegreso?.message}><Input type="date" {...register('fechaRegreso')} /></Campo>
+            <Campo label="Fecha de salida" requerido error={errors.fechaSalida?.message}><SelectorFecha value={v.fechaSalida ?? ''} onChange={(x) => setValue('fechaSalida', x, { shouldValidate: true, shouldDirty: true })} /></Campo>
+            <Campo label="Fecha de regreso" requerido error={errors.fechaRegreso?.message}><SelectorFecha value={v.fechaRegreso ?? ''} onChange={(x) => setValue('fechaRegreso', x, { shouldValidate: true, shouldDirty: true })} /></Campo>
             <Campo label="Duración (días)" error={errors.duracionDias?.message} ayuda={errors.duracionDias ? undefined : 'Se calcula sola; ajústela en pasos de 0,5 (ej. 2,5).'}>
               <Input type="number" inputMode="decimal" step={0.5} min={0.5} {...register('duracionDias', { onChange: () => { duracionManual.current = true; } })} />
             </Campo>

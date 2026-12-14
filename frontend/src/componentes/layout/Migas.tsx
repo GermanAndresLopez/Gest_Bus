@@ -4,11 +4,11 @@ import { Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbP
 
 const TEXTO: Record<string, string> = {
   salidas: 'Salidas', tutorias: 'Tutorías', aprobaciones: 'Aprobaciones', flota: 'Calendario de flota', vehiculos: 'Vehículos', reservas: 'Reservas',
-  contratos: 'Contratos', reportes: 'Reportes', admin: 'Administración', usuarios: 'Usuarios', catalogos: 'Catálogos', auditoria: 'Auditoría',
-  cuenta: 'Mi cuenta', nueva: 'Nueva', editar: 'Editar', imprimir: 'Imprimir', salida: 'Salida', tutoria: 'Tutoría',
+  contratos: 'Contratos', reportes: 'Reportes', estadisticas: 'Estadísticas', admin: 'Administración', usuarios: 'Usuarios', catalogos: 'Catálogos', auditoria: 'Auditoría',
+  cuenta: 'Mi cuenta', configuracion: 'Configuración', nueva: 'Nueva', editar: 'Editar', imprimir: 'Imprimir', salida: 'Salida', tutoria: 'Tutoría',
 };
 /** Rutas que existen como página: solo ellas son enlaces dentro de las migas. */
-const RUTAS = new Set(['/salidas', '/tutorias', '/aprobaciones', '/flota', '/flota/vehiculos', '/flota/reservas', '/contratos', '/reportes']);
+const RUTAS = new Set(['/salidas', '/tutorias', '/aprobaciones', '/flota', '/flota/vehiculos', '/flota/reservas', '/contratos', '/reportes', '/estadisticas']);
 
 export function migasDe(pathname: string): { texto: string; a?: string }[] {
   const segmentos = pathname.split('/').filter(Boolean);

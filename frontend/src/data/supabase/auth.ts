@@ -1,7 +1,7 @@
 import type { AuthRepo } from '../contratos';
 import type { Usuario } from '../../dominio/tipos';
 import { ErrorNegocio, aErrorNegocio } from '../errores';
-import { supabase, ok } from './cliente';
+import { supabase, ok, rpc } from './cliente';
 
 async function cargarUsuario(id: string): Promise<Usuario> {
   const perfil = ok(await supabase.from('perfil').select('id,nombre,correo,rol,activo').eq('id', id).single()) as any;
@@ -44,6 +44,14 @@ export const authSupabase: AuthRepo = {
       redirectTo: `${window.location.origin}/restablecer`,
     });
     if (error) throw aErrorNegocio(error);
+  },
+
+  async actualizarPerfil({ nombre, correo }) {
+    await rpc('fn_actualizar_mi_perfil', { p_nombre: nombre, p_correo: correo });
+    await supabase.auth.refreshSession(); // el token pasa a llevar el correo nuevo
+    const { data } = await supabase.auth.getUser();
+    if (!data.user) throw new ErrorNegocio('AUTH', 'Su sesión expiró. Inicie sesión de nuevo.');
+    return cargarUsuario(data.user.id);
   },
 
   async cambiarPassword(nueva, actual) {

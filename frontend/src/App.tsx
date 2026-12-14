@@ -8,6 +8,7 @@ import Login from './paginas/auth/Login';
 import Recuperar from './paginas/auth/Recuperar';
 import Restablecer from './paginas/auth/Restablecer';
 import Cuenta from './paginas/auth/Cuenta';
+import Configuracion from './paginas/Configuracion';
 import Inicio from './paginas/Inicio';
 import ListaSalidas from './paginas/salidas/ListaSalidas';
 import FormularioSalida from './paginas/salidas/FormularioSalida';
@@ -28,6 +29,7 @@ import Auditoria from './paginas/admin/Auditoria';
 // Páginas pesadas (FullCalendar, ExcelJS) se cargan bajo demanda.
 const CalendarioFlota = lazy(() => import('./paginas/flota/CalendarioFlota'));
 const Reportes = lazy(() => import('./paginas/reportes/Reportes'));
+const PaginaEstadisticas = lazy(() => import('./paginas/estadisticas/PaginaEstadisticas'));
 
 export default function App() {
   return (
@@ -44,6 +46,7 @@ export default function App() {
           <Route element={<LayoutApp />}>
             <Route index element={<Inicio />} />
             <Route path="/cuenta" element={<Cuenta />} />
+            <Route path="/configuracion" element={<Configuracion />} />
 
             <Route path="/salidas" element={<ListaSalidas />} />
             <Route element={<RutaProtegida roles={['jefe_departamento', 'admin']} />}>
@@ -77,8 +80,12 @@ export default function App() {
             <Route element={<RutaProtegida roles={['vicerrectoria', 'admin']} />}>
               <Route path="/contratos" element={<Contratos />} />
             </Route>
-            {/* Reportes: Vicerrectoría ve todo; el jefe de departamento solo estadísticas de sus programas (RLS + filtro). */}
+            {/* Estadísticas: Vicerrectoría ve todo; el jefe de departamento solo sus programas (RLS + filtro). */}
             <Route element={<RutaProtegida roles={['jefe_departamento', 'vicerrectoria', 'admin']} />}>
+              <Route path="/estadisticas" element={<PaginaEstadisticas />} />
+            </Route>
+            {/* Reportes descargables (Excel/PDF): solo Vicerrectoría y administración. */}
+            <Route element={<RutaProtegida roles={['vicerrectoria', 'admin']} />}>
               <Route path="/reportes" element={<Reportes />} />
             </Route>
 

@@ -75,7 +75,7 @@ export default function Inicio() {
                   {data.proximas.map((s) => (
                     <li key={s.id}>
                       <Link to={`/salidas/${s.id}`} className="group flex min-h-11 items-center gap-3 px-5 py-3 transition-colors duration-150 hover:bg-accent/60 active:bg-accent">
-                        <span aria-hidden className="size-2.5 shrink-0 rounded-full bg-acento-azul" />
+                        <span aria-hidden className="size-2.5 shrink-0 rounded-full bg-primary" />
                         <div className="min-w-0 flex-1">
                           <div className="truncate text-sm font-medium">{s.programas.map((p) => p.nombre).join(', ')}</div>
                           <div className="truncate text-sm text-muted-foreground">{s.ciudades.map((c) => c.nombre).join(', ')}</div>
@@ -99,7 +99,7 @@ export default function Inicio() {
                 <ul className="divide-y border-t">
                   {data.ocupacionSemana.map((o) => (
                     <li key={o.id} className="px-5 py-3 text-sm">
-                      <div className="flex items-center gap-2 font-medium"><span aria-hidden className="size-2.5 shrink-0 rounded-full bg-acento-cian" />{o.vehiculoNombre}</div>
+                      <div className="flex items-center gap-2 font-medium"><span aria-hidden className="size-2.5 shrink-0 rounded-full bg-primary" />{o.vehiculoNombre}</div>
                       <div className="text-muted-foreground">{fmtFechaHora(o.desde)} → {fmtFechaHora(o.hasta)}</div>
                       <div className="truncate text-xs text-muted-foreground">{o.descripcion}</div>
                     </li>

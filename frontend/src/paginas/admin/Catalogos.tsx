@@ -272,7 +272,7 @@ export default function Catalogos() {
               <li key={c.recurso}>
                 <button
                   type="button" onClick={() => setRecurso(c.recurso)} aria-current={c.recurso === recurso ? 'page' : undefined}
-                  className={cn('flex w-full items-center rounded-md px-3 py-2 text-left text-sm transition-colors duration-150 hover:bg-accent', c.recurso === recurso && 'bg-accent font-semibold text-primary')}
+                  className={cn('flex w-full items-center rounded-lg px-3 py-2 text-left text-sm transition-colors duration-150 hover:bg-accent', c.recurso === recurso && 'bg-accent font-semibold text-primary')}
                 >
                   {c.titulo}
                 </button>

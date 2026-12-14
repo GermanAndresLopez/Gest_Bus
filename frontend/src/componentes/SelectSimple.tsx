@@ -1,3 +1,5 @@
+import { cn } from '@/lib/utils';
+import { PILDORA, PILDORA_ACTIVA } from '../lib/pildora';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
 export interface OpcionSimple { value: string; label: string }
@@ -13,16 +15,20 @@ interface Props {
   /** Etiqueta de la opción que representa "sin selección" (valor ''), p. ej. "Todos". */
   vacio?: string;
   disabled?: boolean;
+  /** Modo filtro: píldora compacta con este prefijo (p. ej. «Facultad»). Se tiñe de verde cuando hay un valor elegido. */
+  filtro?: string;
   className?: string;
   'aria-invalid'?: boolean;
   'aria-describedby'?: string;
 }
 
 /** Select de shadcn (Radix) que admite valor '' mediante una opción "vacío" (Radix no permite valores vacíos). */
-export function SelectSimple({ id, value, onChange, opciones, placeholder = 'Seleccione', vacio, disabled, className, ...aria }: Props) {
+export function SelectSimple({ id, value, onChange, opciones, placeholder = 'Seleccione', vacio, disabled, className, filtro, ...aria }: Props) {
   return (
     <Select value={value === '' ? (vacio ? VACIO : '') : value} onValueChange={(v) => onChange(v === VACIO ? '' : v)} disabled={disabled}>
-      <SelectTrigger id={id} className={className} {...aria}>
+      <SelectTrigger id={id} {...aria}
+        className={cn(filtro && PILDORA, filtro && 'w-auto data-[state=open]:shadow-s2', filtro && value !== '' && PILDORA_ACTIVA, className)}>
+        {filtro && <span className="font-normal text-muted-foreground">{filtro}:</span>}
         <SelectValue placeholder={placeholder} />
       </SelectTrigger>
       <SelectContent>

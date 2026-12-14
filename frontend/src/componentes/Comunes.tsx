@@ -171,7 +171,7 @@ export function Seccion({ titulo, descripcion, acciones, children, className, co
       {(titulo || acciones) && (
         <CardHeader className="flex-row items-start justify-between gap-4 space-y-0 pb-4">
           <div className="grid gap-1">
-            {titulo && <CardTitle className="flex items-center gap-2 text-base">{tono && <span aria-hidden className={cn('size-2.5 shrink-0 rounded-full', TONOS[tono].punto)} />}{titulo}</CardTitle>}
+            {titulo && <CardTitle className="flex items-center gap-2 text-base">{titulo}</CardTitle>}
             {descripcion && <CardDescription>{descripcion}</CardDescription>}
           </div>
           {acciones && <div className="flex shrink-0 items-center gap-2">{acciones}</div>}

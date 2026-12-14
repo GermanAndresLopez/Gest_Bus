@@ -66,11 +66,9 @@ export default function CalendarioFlota() {
   return (
     <>
       <EncabezadoPagina titulo="Calendario de flota" subtitulo="Solo las salidas aprobadas, reservas de Servicios Generales y bloqueos ocupan vehículos." />
-      <div className="mb-4 flex flex-col gap-4 md:flex-row md:items-end">
-        <Campo label="Vehículo" className="md:w-60">
-          <SelectSimple value={vehiculoId} onChange={setVehiculoId} vacio="Todos" opciones={vehiculos.map((v) => ({ value: v.id, label: v.nombre }))} />
-        </Campo>
-        <ul aria-label="Leyenda" className="flex flex-wrap gap-x-4 gap-y-1.5 pb-2">
+      <div className="mb-4 flex flex-col gap-3 md:flex-row md:items-center">
+        <SelectSimple filtro="Vehículo" value={vehiculoId} onChange={setVehiculoId} vacio="Todos" opciones={vehiculos.map((v) => ({ value: v.id, label: v.nombre }))} />
+        <ul aria-label="Leyenda" className="flex flex-wrap gap-x-4 gap-y-1.5">
           {vehiculos.map((v, i) => <Muestra key={v.id} color={COLORES[i % COLORES.length]}>{v.nombre}</Muestra>)}
           <Muestra color={COLOR_BLOQUEO}>Mantenimiento</Muestra>
           <Muestra color="#444" punteado>Revisión posterior al regreso</Muestra>

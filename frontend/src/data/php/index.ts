@@ -45,6 +45,9 @@ const authPhp: AuthRepo = {
   async recuperarPassword(correo) {
     await api('POST', '/auth/recuperar', { correo });
   },
+  async actualizarPerfil(datos) {
+    return aCamel<Usuario>(await api('PUT', '/auth/perfil', datos));
+  },
   async cambiarPassword(nueva, actual) {
     if (actual) {
       await api('POST', '/auth/cambiar-password', { actual, nueva });

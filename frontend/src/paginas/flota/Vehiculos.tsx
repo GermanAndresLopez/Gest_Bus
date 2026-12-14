@@ -1,3 +1,4 @@
+import { SelectorFecha } from '../../componentes/SelectorFecha';
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Pencil, Plus, Trash2 } from 'lucide-react';
@@ -146,9 +147,9 @@ export default function Vehiculos() {
             <Campo label="Vehículo" requerido>
               <SelectSimple value={b?.vehiculoId ?? ''} onChange={(x) => setB({ ...b!, vehiculoId: x })} opciones={vehiculos.map((x) => ({ value: x.id, label: x.nombre }))} />
             </Campo>
-            <Campo label="Desde" requerido><Input type="datetime-local" value={b?.desde ?? ''} onChange={(e) => setB({ ...b!, desde: e.target.value })} /></Campo>
+            <Campo label="Desde" requerido><SelectorFecha conHora value={b?.desde ?? ''} onChange={(x) => setB({ ...b!, desde: x })} /></Campo>
             <Campo label="Hasta" requerido error={b?.desde && b.hasta && b.hasta <= b.desde ? 'Debe ser posterior al inicio' : undefined}>
-              <Input type="datetime-local" value={b?.hasta ?? ''} onChange={(e) => setB({ ...b!, hasta: e.target.value })} />
+              <SelectorFecha conHora value={b?.hasta ?? ''} onChange={(x) => setB({ ...b!, hasta: x })} />
             </Campo>
             <Campo label="Motivo" requerido><Textarea rows={2} value={b?.motivo ?? ''} onChange={(e) => setB({ ...b!, motivo: e.target.value })} /></Campo>
           </div>

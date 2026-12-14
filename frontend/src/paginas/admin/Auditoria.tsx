@@ -8,6 +8,7 @@ import { cn } from '@/lib/utils';
 import { BotonIcono } from '../../componentes/BotonIcono';
 import { Campo } from '../../componentes/Campo';
 import { EncabezadoPagina, FilasCargando } from '../../componentes/Comunes';
+import { FiltroFecha } from '../../componentes/FiltroFecha';
 import { SelectSimple } from '../../componentes/SelectSimple';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Card } from '@/components/ui/card';
@@ -70,12 +71,10 @@ export default function Auditoria() {
   return (
     <>
       <EncabezadoPagina titulo="Auditoría" subtitulo="Quién hizo qué y cuándo (últimos 300 movimientos del filtro)." />
-      <div className="mb-4 grid gap-3 sm:grid-cols-[minmax(0,260px)_minmax(0,180px)_minmax(0,180px)]">
-        <Campo label="Tabla">
-          <SelectSimple value={tabla} onChange={setTabla} vacio="Todas" opciones={TABLAS.map((t) => ({ value: t, label: t }))} />
-        </Campo>
-        <Campo label="Desde"><Input type="date" value={desde} onChange={(e) => setDesde(e.target.value)} /></Campo>
-        <Campo label="Hasta"><Input type="date" value={hasta} onChange={(e) => setHasta(e.target.value)} /></Campo>
+      <div className="mb-4 flex flex-wrap items-center gap-2" role="group" aria-label="Filtros">
+        <SelectSimple filtro="Tabla" value={tabla} onChange={setTabla} vacio="Todas" opciones={TABLAS.map((t) => ({ value: t, label: t }))} />
+        <FiltroFecha etiqueta="Desde" value={desde} onChange={setDesde} />
+        <FiltroFecha etiqueta="Hasta" value={hasta} onChange={setHasta} />
       </div>
       {error && <Alert variant="destructive" className="mb-4"><AlertDescription>{mensajeDeError(error)}</AlertDescription></Alert>}
       <Card className="overflow-hidden">

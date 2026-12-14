@@ -1,3 +1,4 @@
+import { SelectorFecha } from '../../componentes/SelectorFecha';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useFieldArray, useForm } from 'react-hook-form';
@@ -250,10 +251,10 @@ export default function FormularioSalida() {
               return (
                 <div key={f.id} className="grid gap-3 rounded-lg border bg-muted/30 p-3 md:grid-cols-[1fr_1fr_auto] md:items-start">
                   <Campo label={`Salida (fecha ${i + 1})`} requerido error={e?.fechaHoraSalida?.message}>
-                    <Input type="datetime-local" {...register(`fechas.${i}.fechaHoraSalida` as const)} />
+                    <SelectorFecha conHora value={v.fechas[i]?.fechaHoraSalida ?? ''} onChange={(x) => setValue(`fechas.${i}.fechaHoraSalida` as const, x, { shouldValidate: true, shouldDirty: true })} />
                   </Campo>
                   <Campo label="Regreso estimado" requerido error={e?.fechaHoraRegreso?.message}>
-                    <Input type="datetime-local" {...register(`fechas.${i}.fechaHoraRegreso` as const)} />
+                    <SelectorFecha conHora value={v.fechas[i]?.fechaHoraRegreso ?? ''} onChange={(x) => setValue(`fechas.${i}.fechaHoraRegreso` as const, x, { shouldValidate: true, shouldDirty: true })} />
                   </Campo>
                   <div className="flex items-center justify-between gap-2 md:mt-6">
                     <Badge variant="muted">{duracion ? `Duración: ${duracion}` : 'Duración: —'}</Badge>
@@ -271,10 +272,10 @@ export default function FormularioSalida() {
         <Seccion titulo="Transporte">
           <div className="grid gap-2">
             <Label id="lbl-requiere">¿Requiere transporte institucional?</Label>
-            <ToggleGroup type="single" variant="outline" aria-labelledby="lbl-requiere" className="w-full justify-start sm:w-fit"
+            <ToggleGroup type="single" aria-labelledby="lbl-requiere" className="flex w-full sm:inline-flex sm:w-fit"
               value={requiere ? 'si' : 'no'} onValueChange={(x) => { if (x) cambiarRequiere(x === 'si'); }}>
-              <ToggleGroupItem value="si" className="h-11 flex-1 px-8 fine:h-9 sm:flex-none">Sí</ToggleGroupItem>
-              <ToggleGroupItem value="no" className="h-11 flex-1 px-8 fine:h-9 sm:flex-none">No</ToggleGroupItem>
+              <ToggleGroupItem value="si" className="h-9 flex-1 px-8 sm:flex-none">Sí</ToggleGroupItem>
+              <ToggleGroupItem value="no" className="h-9 flex-1 px-8 sm:flex-none">No</ToggleGroupItem>
             </ToggleGroup>
           </div>
 

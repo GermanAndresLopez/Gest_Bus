@@ -22,6 +22,7 @@ Route::middleware(['auth:sanctum', 'rol'])->group(function () {
     Route::post('/auth/logout', [AuthController::class, 'logout']);
     Route::get('/auth/me', [AuthController::class, 'me']);
     Route::post('/auth/cambiar-password', [AuthController::class, 'cambiarPassword']);
+    Route::put('/auth/perfil', [AuthController::class, 'actualizarPerfil']);
 
     // ------------------------------------------------------------ usuarios y auditoría (admin)
     Route::middleware('rol:admin')->group(function () {

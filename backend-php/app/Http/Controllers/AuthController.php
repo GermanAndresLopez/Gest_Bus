@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Usuario;
+use App\Services\Auditoria;
 use App\Support\Db;
 use App\Support\NegocioException;
 use Illuminate\Http\JsonResponse;
@@ -85,5 +86,28 @@ class AuthController extends Controller
         $u->password_hash = Hash::make($nueva);
         $u->save();
         return response()->json(['ok' => true]);
+    }
+
+    /** El propio usuario corrige su nombre y su correo (por si se registraron con un error). */
+    public function actualizarPerfil(Request $r): JsonResponse
+    {
+        $u = $r->user();
+        $nombre = trim((string) $r->input('nombre'));
+        $correo = trim((string) $r->input('correo'));
+        if ($nombre === '' || mb_strlen($nombre) > 150) {
+            throw new NegocioException('VALIDACION', 'Escriba su nombre (máximo 150 caracteres).');
+        }
+        if (!filter_var($correo, FILTER_VALIDATE_EMAIL) || mb_strlen($correo) > 150) {
+            throw new NegocioException('VALIDACION', 'Escriba un correo válido.');
+        }
+        if (Usuario::where('correo', $correo)->where('id', '!=', $u->id)->exists()) {
+            throw new NegocioException('DUPLICADO', 'Ya existe un usuario con ese correo.');
+        }
+        $antes = ['nombre' => $u->nombre, 'correo' => $u->correo];
+        $u->nombre = $nombre;
+        $u->correo = $correo;
+        $u->save();
+        Auditoria::registrar($this->actor($r), 'UPDATE', 'usuarios', (string) $u->id, $antes, ['nombre' => $nombre, 'correo' => $correo]);
+        return response()->json(self::usuarioArray($u));
     }
 }

@@ -1,108 +1,180 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Download, Info, Loader2 } from 'lucide-react';
+import { FileSpreadsheet, FileText, Info, Loader2 } from 'lucide-react';
 import { repos } from '../../data';
 import { mensajeDeError } from '../../data/errores';
-import type { EstadoSolicitud } from '../../dominio/tipos';
-import { usePeriodoActivo, usePeriodos } from '../../hooks/useCatalogos';
-import { useAuth } from '../../auth/AuthContext';
-import Estadisticas from './Estadisticas';
+import type { EstadoSolicitud, FiltrosSolicitudes, Salida, Tutoria } from '../../dominio/tipos';
+import { ETIQUETA_ESTADO } from '../../dominio/utilidades';
+import { useFacultades, usePeriodoActivo, usePeriodos, useProgramas } from '../../hooks/useCatalogos';
 import { useAvisos } from '../../componentes/Avisos';
-import { Campo } from '../../componentes/Campo';
-import { EncabezadoPagina } from '../../componentes/Comunes';
+import { FiltroFecha } from '../../componentes/FiltroFecha';
+import { EncabezadoPagina, Seccion } from '../../componentes/Comunes';
 import { SelectSimple } from '../../componentes/SelectSimple';
-import { descargar, generarExcelComparativo, generarExcelSalidas, generarExcelTutorias } from '../../reportes/excel';
+import { armarTabla, columnasDe, filtrarDatos, type TipoReporte } from '../../reportes/columnas';
+import { descargar, generarExcelComparativo, generarExcelSalidas, generarExcelTutorias, lineasSalidas, lineasTutorias } from '../../reportes/excel';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent } from '@/components/ui/card';
+import { Card } from '@/components/ui/card';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
-import { Switch } from '@/components/ui/switch';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 
-const TODOS: EstadoSolicitud[] = ['registrada', 'aprobada', 'rechazada', 'devuelta', 'cancelada'];
-type Pestana = 'estadisticas' | 'salidas' | 'tutorias' | 'comparativo';
+const ESTADOS = Object.keys(ETIQUETA_ESTADO) as EstadoSolicitud[];
+type Pestana = TipoReporte | 'comparativo';
 
+/** Casilla con etiqueta clicable. */
+function Casilla({ id, marcada, onChange, texto }: { id: string; marcada: boolean; onChange: (v: boolean) => void; texto: string }) {
+  return (
+    <div className="flex items-center gap-2">
+      <Checkbox id={id} checked={marcada} onCheckedChange={(v) => onChange(v === true)} />
+      <Label htmlFor={id} className="font-normal">{texto}</Label>
+    </div>
+  );
+}
+
+/** Reportes descargables en Excel o PDF: el usuario elige periodo, filtros, estados y columnas. */
 export default function Reportes() {
   const avisos = useAvisos();
-  const { tieneRol } = useAuth();
-  const puedeExportar = tieneRol('vicerrectoria', 'admin'); // el jefe de departamento solo ve estadísticas de sus programas
   const { data: periodos = [] } = usePeriodos();
+  const { data: facultades = [] } = useFacultades();
+  const { data: programas = [] } = useProgramas();
   const { periodo: activo } = usePeriodoActivo();
-  const [tab, setTab] = useState<Pestana>('estadisticas');
-  const [periodoId, setPeriodoId] = useState('');
-  const [periodoB, setPeriodoB] = useState('');
-  const [todas, setTodas] = useState(false);
-  const [generando, setGenerando] = useState(false);
 
-  const pid = periodoId || activo?.id || '';
+  const [tab, setTab] = useState<Pestana>('salidas');
+  const [filtros, setFiltros] = useState<FiltrosSolicitudes>({});
+  const [periodoB, setPeriodoB] = useState('');
+  const [estados, setEstados] = useState<EstadoSolicitud[]>(['aprobada']);
+  const [seleccion, setSeleccion] = useState<Record<TipoReporte, string[]>>({
+    salidas: columnasDe('salidas').map((c) => c.id), tutorias: columnasDe('tutorias').map((c) => c.id),
+  });
+  const [generando, setGenerando] = useState<'xlsx' | 'pdf' | null>(null);
+
+  const set = (p: FiltrosSolicitudes) => setFiltros((f) => ({ ...f, ...p }));
+  const pid = filtros.periodoId || activo?.id || '';
   const nombre = (id: string) => periodos.find((p) => p.id === id)?.nombre ?? '';
-  const estados: EstadoSolicitud[] = todas ? TODOS : ['aprobada'];
+  const periodoElegido = periodos.find((p) => p.id === pid);
+  const esTabla = tab !== 'comparativo';
+  const tipo: TipoReporte = tab === 'tutorias' ? 'tutorias' : 'salidas';
+  const columnas = columnasDe(tipo);
+  const ids = seleccion[tipo];
+  const programasDeFacultad = programas.filter((p) => !filtros.facultadId || p.facultadId === filtros.facultadId);
+
+  const datosQ = useQuery<(Salida | Tutoria)[]>({
+    queryKey: ['exportacion', tipo, pid, estados],
+    queryFn: () => (tipo === 'salidas' ? repos.reportes.exportacionSalidas(pid, estados) : repos.reportes.exportacionTutorias(pid, estados)),
+    enabled: esTabla && !!pid && estados.length > 0,
+  });
+  const datos = useMemo(() => filtrarDatos(tipo, (datosQ.data ?? []) as any[], filtros), [tipo, datosQ.data, filtros]);
 
   const comparativoQ = useQuery({
     queryKey: ['comparativo', pid, periodoB], queryFn: () => repos.reportes.comparativo(pid, periodoB), enabled: tab === 'comparativo' && !!pid && !!periodoB,
   });
   const filas = comparativoQ.data ?? [];
-
-  const exportar = async () => {
-    setGenerando(true);
-    try {
-      if (tab === 'salidas') {
-        const datos = await repos.reportes.exportacionSalidas(pid, estados);
-        descargar(await generarExcelSalidas(datos, nombre(pid)), `salidas-${nombre(pid)}.xlsx`);
-      } else if (tab === 'tutorias') {
-        const datos = await repos.reportes.exportacionTutorias(pid, estados);
-        descargar(await generarExcelTutorias(datos, nombre(pid)), `tutorias-${nombre(pid)}.xlsx`);
-      } else {
-        descargar(await generarExcelComparativo(filas, nombre(pid), nombre(periodoB)), `comparativo-${nombre(pid)}-vs-${nombre(periodoB)}.xlsx`);
-      }
-      avisos.exito('Archivo generado.');
-    } catch (e) { avisos.error(e); } finally { setGenerando(false); }
-  };
-
   const total = (k: 'periodoA' | 'periodoB' | 'diferencia') => filas.reduce((a, f) => a + f[k], 0);
   const signo = (n: number) => (n > 0 ? `+${n}` : String(n));
 
+  const alternarColumna = (id: string, on: boolean) =>
+    setSeleccion((s) => ({ ...s, [tipo]: columnas.map((c) => c.id).filter((c) => (c === id ? on : s[tipo].includes(c))) }));
+  const alternarEstado = (e: EstadoSolicitud, on: boolean) => setEstados((x) => ESTADOS.filter((k) => (k === e ? on : x.includes(k))));
+
+  /** Texto con los filtros aplicados (va en el encabezado del PDF). */
+  const resumenFiltros = () => {
+    const partes = [`Estados: ${estados.map((e) => ETIQUETA_ESTADO[e]).join(', ')}`];
+    if (filtros.facultadId) partes.push(`Facultad: ${facultades.find((f) => f.id === filtros.facultadId)?.nombre}`);
+    if (filtros.programaId) partes.push(`Programa: ${programas.find((p) => p.id === filtros.programaId)?.nombre}`);
+    if (filtros.desde || filtros.hasta) partes.push(`Fechas: ${filtros.desde || '…'} a ${filtros.hasta || '…'}`);
+    return [partes.join('  ·  '), `${datos.length} registros`];
+  };
+
+  const generar = async (formato: 'xlsx' | 'pdf') => {
+    setGenerando(formato);
+    try {
+      let blob: Blob; let archivo: string;
+      if (tab === 'comparativo') {
+        blob = formato === 'xlsx'
+          ? await generarExcelComparativo(filas, nombre(pid), nombre(periodoB))
+          : await (await import('../../reportes/pdf')).generarPdfComparativo(filas, nombre(pid), nombre(periodoB));
+        archivo = `comparativo-${nombre(pid)}-vs-${nombre(periodoB)}`;
+      } else {
+        if (formato === 'xlsx') blob = await (tipo === 'salidas' ? generarExcelSalidas(datos, nombre(pid), ids) : generarExcelTutorias(datos, nombre(pid), ids));
+        else blob = await (await import('../../reportes/pdf')).generarPdfTabla(tipo === 'salidas' ? lineasSalidas(nombre(pid)) : lineasTutorias(nombre(pid)), resumenFiltros(), armarTabla(tipo, datos, ids));
+        archivo = `${tipo}-${nombre(pid)}`;
+      }
+      descargar(blob, `${archivo}.${formato}`);
+      avisos.exito('Archivo generado.');
+    } catch (e) { avisos.error(e); } finally { setGenerando(null); }
+  };
+
+  const sinDatos = esTabla ? !datos.length || !ids.length : !filas.length;
+  const boton = (formato: 'xlsx' | 'pdf') => (
+    <Button key={formato} variant={formato === 'xlsx' ? 'default' : 'outline'} onClick={() => void generar(formato)} disabled={!!generando || !pid || sinDatos}>
+      {generando === formato ? <Loader2 className="animate-spin" /> : formato === 'xlsx' ? <FileSpreadsheet /> : <FileText />}
+      {generando === formato ? 'Generando…' : formato === 'xlsx' ? 'Descargar Excel' : 'Descargar PDF'}
+    </Button>
+  );
+
   return (
     <>
-      <EncabezadoPagina titulo="Reportes y exportación" subtitulo={puedeExportar ? 'Estadísticas y Excel con el formato oficial de Vicerrectoría Académica.' : 'Estadísticas de las salidas y tutorías de sus programas.'} />
+      <EncabezadoPagina titulo="Reportes y exportación" subtitulo="Genere reportes en Excel o PDF eligiendo los filtros y las columnas que quiere incluir." />
       <Tabs value={tab} onValueChange={(t) => setTab(t as Pestana)} className="mb-4">
         <TabsList className="h-auto flex-wrap justify-start">
-          <TabsTrigger value="estadisticas">Estadísticas</TabsTrigger>
-          {puedeExportar && <TabsTrigger value="salidas">Salidas</TabsTrigger>}
-          {puedeExportar && <TabsTrigger value="tutorias">Tutorías</TabsTrigger>}
-          {puedeExportar && <TabsTrigger value="comparativo">Comparativo por periodo</TabsTrigger>}
+          <TabsTrigger value="salidas">Salidas</TabsTrigger>
+          <TabsTrigger value="tutorias">Tutorías</TabsTrigger>
+          <TabsTrigger value="comparativo">Comparativo por periodo</TabsTrigger>
         </TabsList>
       </Tabs>
 
-      <Card className="mb-4">
-        <CardContent className="flex flex-col gap-4 md:flex-row md:items-end">
-          <Campo label={tab === 'comparativo' ? 'Periodo base (A)' : 'Periodo'} className="md:w-52">
-            <SelectSimple value={pid} onChange={setPeriodoId} opciones={periodos.map((p) => ({ value: p.id, label: `${p.nombre}${p.activo ? ' (activo)' : ''}` }))} />
-          </Campo>
-          {tab === 'estadisticas' ? null : tab === 'comparativo' ? (
-            <Campo label="Periodo a comparar (B)" className="md:w-52">
-              <SelectSimple value={periodoB} onChange={setPeriodoB} opciones={periodos.filter((p) => p.id !== pid).map((p) => ({ value: p.id, label: p.nombre }))} />
-            </Campo>
+      <div className="space-y-4">
+        <Seccion titulo="Filtros" descripcion={esTabla ? 'Solo entrarán al reporte los registros que cumplan todos los filtros.' : 'Elija los dos periodos que quiere comparar.'}>
+          {esTabla ? (
+            <div className="space-y-4">
+              <div className="flex flex-wrap items-center gap-2">
+                <SelectSimple filtro="Periodo" value={pid} onChange={(v) => set({ periodoId: v })} opciones={periodos.map((p) => ({ value: p.id, label: `${p.nombre}${p.activo ? ' (activo)' : ''}` }))} />
+                <SelectSimple filtro="Facultad" value={filtros.facultadId ?? ''} vacio="Todas" onChange={(v) => set({ facultadId: v, programaId: '' })} opciones={facultades.map((f) => ({ value: f.id, label: f.sigla ?? f.nombre }))} />
+                <SelectSimple filtro="Programa" value={filtros.programaId ?? ''} vacio="Todos" onChange={(v) => set({ programaId: v })} opciones={programasDeFacultad.map((p) => ({ value: p.id, label: p.nombre }))} />
+                <FiltroFecha etiqueta="Desde" vistaInicial={periodoElegido?.fechaInicio} value={filtros.desde ?? ''} onChange={(v) => set({ desde: v })} />
+                <FiltroFecha etiqueta="Hasta" vistaInicial={periodoElegido?.fechaFin} value={filtros.hasta ?? ''} onChange={(v) => set({ hasta: v })} />
+              </div>
+              <fieldset>
+                <legend className="mb-2 text-sm font-medium">Estados a incluir</legend>
+                <div className="flex flex-wrap gap-x-5 gap-y-2">
+                  {ESTADOS.map((e) => <Casilla key={e} id={`estado-${e}`} marcada={estados.includes(e)} onChange={(v) => alternarEstado(e, v)} texto={ETIQUETA_ESTADO[e]} />)}
+                </div>
+              </fieldset>
+            </div>
           ) : (
-            <div className="flex items-center gap-3 md:pb-2">
-              <Switch id="todos-estados" checked={todas} onCheckedChange={setTodas} />
-              <Label htmlFor="todos-estados" className="font-normal">Incluir todos los estados <span className="text-muted-foreground">(por defecto, solo aprobadas)</span></Label>
+            <div className="flex flex-wrap items-center gap-2">
+              <SelectSimple filtro="Periodo base (A)" value={pid} onChange={(v) => set({ periodoId: v })} opciones={periodos.map((p) => ({ value: p.id, label: `${p.nombre}${p.activo ? ' (activo)' : ''}` }))} />
+              <SelectSimple filtro="Comparar con (B)" value={periodoB} onChange={setPeriodoB} placeholder="Elegir periodo" opciones={periodos.filter((p) => p.id !== pid).map((p) => ({ value: p.id, label: p.nombre }))} />
             </div>
           )}
-          {tab !== 'estadisticas' && <Button className="md:ml-auto" onClick={exportar} disabled={generando || !pid || (tab === 'comparativo' && !filas.length)}>
-            {generando ? <Loader2 className="animate-spin" /> : <Download />}{generando ? 'Generando…' : 'Descargar Excel'}
-          </Button>}
-        </CardContent>
-      </Card>
+        </Seccion>
 
-      {tab === 'estadisticas' && <Estadisticas periodoId={pid} />}
+        {esTabla && (
+          <Seccion titulo="Columnas del reporte" descripcion="Marque las que quiere que aparezcan; por defecto, todas."
+            acciones={<><Button variant="ghost" size="sm" onClick={() => setSeleccion((s) => ({ ...s, [tipo]: columnas.map((c) => c.id) }))}>Todas</Button><Button variant="ghost" size="sm" onClick={() => setSeleccion((s) => ({ ...s, [tipo]: [] }))}>Ninguna</Button></>}>
+            <div className="grid gap-x-6 gap-y-2.5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+              {columnas.map((c) => <Casilla key={c.id} id={`col-${tipo}-${c.id}`} marcada={ids.includes(c.id)} onChange={(v) => alternarColumna(c.id, v)} texto={c.titulo} />)}
+            </div>
+          </Seccion>
+        )}
 
-      {tab === 'comparativo' && puedeExportar && (
-        <>
-          {comparativoQ.error && <Alert variant="destructive" className="mb-4"><AlertDescription>{mensajeDeError(comparativoQ.error)}</AlertDescription></Alert>}
-          {!periodoB && <Alert variant="info"><Info className="h-4 w-4" /><AlertDescription>Seleccione el periodo con el que desea comparar.</AlertDescription></Alert>}
-          {periodoB && (
+        {esTabla && datosQ.error && <Alert variant="destructive"><AlertDescription>{mensajeDeError(datosQ.error)}</AlertDescription></Alert>}
+        {tab === 'comparativo' && comparativoQ.error && <Alert variant="destructive"><AlertDescription>{mensajeDeError(comparativoQ.error)}</AlertDescription></Alert>}
+        {tab === 'comparativo' && !periodoB && <Alert variant="info"><Info className="h-4 w-4" /><AlertDescription>Seleccione el periodo con el que desea comparar.</AlertDescription></Alert>}
+
+        <Card className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
+          <p className="text-sm text-muted-foreground" aria-live="polite">
+            {esTabla
+              ? (estados.length === 0 ? 'Marque al menos un estado.' : datosQ.isLoading ? 'Contando registros…' : `${datos.length} ${datos.length === 1 ? 'registro' : 'registros'} · ${ids.length} ${ids.length === 1 ? 'columna' : 'columnas'}`)
+              : periodoB ? `${filas.length} programas en el comparativo` : ''}
+          </p>
+          <div className="flex flex-wrap gap-2">{boton('xlsx')}{boton('pdf')}</div>
+        </Card>
+
+        {tab === 'comparativo' && periodoB && (
+          <>
             <Card className="overflow-hidden">
               <Table>
                 <TableHeader><TableRow>
@@ -130,10 +202,10 @@ export default function Reportes() {
                 </TableBody>
               </Table>
             </Card>
-          )}
-          <p className="mt-2 px-1 text-xs text-muted-foreground">Cuenta solo salidas aprobadas (una por programa participante).</p>
-        </>
-      )}
+            <p className="px-1 text-xs text-muted-foreground">Cuenta solo salidas aprobadas (una por programa participante). Para ver gráficas comparativas, use Estadísticas.</p>
+          </>
+        )}
+      </div>
     </>
   );
 }
