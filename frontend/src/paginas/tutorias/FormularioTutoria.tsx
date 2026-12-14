@@ -9,7 +9,7 @@ import { repos } from '../../data';
 import { mensajeDeError } from '../../data/errores';
 import { esquemaTutoria, type FormularioTutoria } from '../../dominio/esquemas';
 import type { TutoriaPayload } from '../../dominio/tipos';
-import { diaAIso, diasTutoria, isoADia } from '../../dominio/fechas';
+import { ahoraIso, diaAIso, diasTutoria, isoADia } from '../../dominio/fechas';
 import { useAuth } from '../../auth/AuthContext';
 import { useAsignaturas, useCiudades, useDocentes, useObservaciones, usePeriodoActivo, useProgramas } from '../../hooks/useCatalogos';
 import { useDebounce } from '../../hooks/useDebounce';
@@ -168,8 +168,8 @@ export default function FormularioTutoria() {
 
         <Seccion titulo="Fechas">
           <div className="grid gap-4 md:grid-cols-3">
-            <Campo label="Fecha de salida" requerido error={errors.fechaSalida?.message}><SelectorFecha value={v.fechaSalida ?? ''} onChange={(x) => setValue('fechaSalida', x, { shouldValidate: true, shouldDirty: true })} /></Campo>
-            <Campo label="Fecha de regreso" requerido error={errors.fechaRegreso?.message}><SelectorFecha value={v.fechaRegreso ?? ''} onChange={(x) => setValue('fechaRegreso', x, { shouldValidate: true, shouldDirty: true })} /></Campo>
+            <Campo label="Fecha de salida" requerido error={errors.fechaSalida?.message}><SelectorFecha min={isoADia(ahoraIso())} value={v.fechaSalida ?? ''} onChange={(x) => setValue('fechaSalida', x, { shouldValidate: true, shouldDirty: true })} /></Campo>
+            <Campo label="Fecha de regreso" requerido error={errors.fechaRegreso?.message}><SelectorFecha min={v.fechaSalida || isoADia(ahoraIso())} value={v.fechaRegreso ?? ''} onChange={(x) => setValue('fechaRegreso', x, { shouldValidate: true, shouldDirty: true })} /></Campo>
             <Campo label="Duración (días)" error={errors.duracionDias?.message} ayuda={errors.duracionDias ? undefined : 'Se calcula sola; ajústela en pasos de 0,5 (ej. 2,5).'}>
               <Input type="number" inputMode="decimal" step={0.5} min={0.5} {...register('duracionDias', { onChange: () => { duracionManual.current = true; } })} />
             </Campo>

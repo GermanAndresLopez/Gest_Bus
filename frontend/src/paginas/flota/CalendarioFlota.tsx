@@ -1,7 +1,7 @@
 import type React from 'react';
 import { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Bus, ChevronLeft, ChevronRight, SearchCheck, Users, Wrench, type LucideIcon } from 'lucide-react';
+import { Bus, CheckCircle2, ChevronLeft, ChevronRight, SearchCheck, Users, Wrench, type LucideIcon } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import { repos } from '../../data';
 import { mensajeDeError } from '../../data/errores';
@@ -34,7 +34,7 @@ const nombreCorto = (e: EventoOcupacion) => e.descripcion
 const textoEstudiantes = (n?: number | null) => (n ? `${n} estudiante${n === 1 ? '' : 's'}` : null);
 
 /** «15 dic, 6:00 p. m.» */
-const fmtCorto = (iso: string) => new Intl.DateTimeFormat('es', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZone: 'America/Bogota' }).format(new Date(iso));
+const fmtCorto = (iso: string) => new Intl.DateTimeFormat('es-CO', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', hour12: true, timeZone: 'America/Bogota' }).format(new Date(iso));
 /** Destino al pulsar una celda: la salida completa o las reservas de SG. El mantenimiento no tiene página de detalle. */
 const rutaDe = (e: EventoOcupacion) => (e.origen === 'salida' ? (e.salidaId ? `/salidas/${e.salidaId}` : null) : e.origen === 'reserva_sg' ? '/flota/reservas' : null);
 
@@ -57,6 +57,47 @@ function estadoEn(e: EventoOcupacion, desde: number, hasta: number): Estado {
   return null;
 }
 
+type Tramo = { desde: number; hasta: number; tipo: 'viaje' | 'revision'; e: EventoOcupacion };
+/** Tramos (viaje y revisión) de los eventos recortados al día [ini, fin). */
+function tramosDelDia(eventos: EventoOcupacion[], ini: number, fin: number): Tramo[] {
+  const lista: Tramo[] = [];
+  const meter = (desde: number, hasta: number, tipo: Tramo['tipo'], e: EventoOcupacion) => {
+    const d = Math.max(desde, ini), h = Math.min(hasta, fin);
+    if (h > d) lista.push({ desde: d, hasta: h, tipo, e });
+  };
+  for (const e of eventos) {
+    const a = Date.parse(e.desde), f = Date.parse(e.finViaje), r = Date.parse(e.hasta);
+    meter(a, Math.max(f, a), 'viaje', e);
+    if (e.origen !== 'bloqueo' && r > f) meter(f, r, 'revision', e);
+  }
+  return lista.sort((x, y) => x.desde - y.desde);
+}
+/** Huecos de al menos 15 minutos dentro del día que no ocupa ningún tramo. */
+function ventanasLibres(tramos: Tramo[], ini: number, fin: number): { desde: number; hasta: number }[] {
+  const huecos: { desde: number; hasta: number }[] = [];
+  let cursor = ini;
+  for (const t of tramos) {
+    if (t.desde - cursor >= 15 * 60_000) huecos.push({ desde: cursor, hasta: t.desde });
+    cursor = Math.max(cursor, t.hasta);
+  }
+  if (fin - cursor >= 15 * 60_000) huecos.push({ desde: cursor, hasta: fin });
+  return huecos;
+}
+const HORA = new Intl.DateTimeFormat('es-CO', { hour: 'numeric', minute: '2-digit', hour12: true, timeZone: 'America/Bogota' });
+const diaBogota = (ms: number) => Math.floor((ms - 5 * HORA_MS) / DIA_MS);
+const horaConArticulo = (ms: number) => `${Math.floor(((ms - 5 * HORA_MS) % DIA_MS) / HORA_MS) % 12 === 1 ? 'la' : 'las'} ${HORA.format(ms)}`;
+const enMedianoche = (ms: number) => (ms - 5 * HORA_MS) % DIA_MS === 0;
+/** «El bus estará disponible después de las 3:00 p. m.» / «…antes de las 8:00 a. m.» / «…entre las 7:00 a. m. y las 8:00 a. m.» */
+function textoLibres(h: { desde: number; hasta: number }[]): string {
+  return h.slice(0, 2).map((x) => {
+    const empiezaDia = enMedianoche(x.desde), terminaDia = enMedianoche(x.hasta);
+    if (empiezaDia && terminaDia) return 'El bus estará disponible todo el día';
+    if (empiezaDia) return `El bus estará disponible antes de ${horaConArticulo(x.hasta)}`;
+    if (terminaDia) return `El bus estará disponible después de ${horaConArticulo(x.desde)}`;
+    return `El bus estará disponible entre ${horaConArticulo(x.desde)} y ${horaConArticulo(x.hasta)}`;
+  }).join('. ');
+}
+
 function Leyenda() {
   return (
     <ul aria-label="Leyenda" className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-muted-foreground">
@@ -64,7 +105,7 @@ function Leyenda() {
         const I = TIPOS[o].icono;
         return <li key={o} className="flex items-center gap-2"><span aria-hidden className={cn('grid size-5 place-items-center rounded-md', TIPOS[o].solido)}><I className="size-3" /></span>{TIPOS[o].nombre}</li>;
       })}
-      <li className="flex items-center gap-2"><span aria-hidden className="grid size-5 place-items-center rounded-md bg-foreground/15 text-foreground"><ICONO_REVISION className="size-3" /></span>Revisión</li>
+      <li className="flex items-center gap-2"><span aria-hidden className="grid size-5 place-items-center rounded-md bg-foreground/15 text-foreground"><ICONO_REVISION className="size-3" /></span>Revisión tras el regreso (horas hábiles)</li>
       <li className="flex items-center gap-2"><span aria-hidden className="size-3 rounded-[4px] border border-dashed border-muted-foreground/60" />Libre</li>
     </ul>
   );
@@ -180,62 +221,97 @@ export default function CalendarioFlota() {
                   <th scope="row" className="sticky left-0 z-10 border-t bg-card px-4 py-2 text-left text-sm font-medium">
                     {v.nombre}<span className="block text-xs font-normal text-muted-foreground">{v.placa}</span>
                   </th>
-                  {Array.from({ length: dias }, (_, i) => {
-                    const ini = inicioDia(mes.a, mes.m, i + 1), fin = ini + DIA_MS;
-                    const delDia = eventos.filter((e) => e.vehiculoId === v.id).map((e) => ({ e, s: estadoEn(e, ini, fin) })).filter((x) => x.s);
-                    const principal = delDia.find((x) => x.s === 'viaje') ?? delDia[0];
-                    const dia = `${i + 1} de ${tituloMes}`;
-                    const texto = principal
-                      ? `${v.nombre}, ${dia}: ${delDia.map((x) => `${TIPOS[x.e.origen].nombre}${x.s === 'revision' ? ' (revisión)' : ''} – ${nombreCorto(x.e)}`).join('; ')}`
-                      : `${v.nombre}, ${dia}: libre`;
-                    const finde = [0, 6].includes(new Date(Date.UTC(mes.a, mes.m, i + 1)).getUTCDay());
-                    const hoyCol = esMesActual && hoy.d === i + 1;
-                    const celda = principal && (
-                      principal.s === 'viaje'
-                        ? { clase: TIPOS[principal.e.origen].solido, Icono: TIPOS[principal.e.origen].icono }
-                        : { clase: cn(TIPOS[principal.e.origen].suave, TIPOS[principal.e.origen].textoSuave), Icono: ICONO_REVISION }
-                    );
-                    const ruta = principal ? rutaDe(principal.e) : null;
-                    const base = cn('grid h-9 w-full place-items-center rounded-md transition-[filter,box-shadow] duration-150', celda ? celda.clase : 'border border-dashed border-border/80');
-                    return (
-                      <td key={i} className={cn('border-t p-0.5', hoyCol && 'bg-primary/5', finde && !hoyCol && 'bg-muted/40')}>
-                        {!principal || !celda ? <div className={base} role="img" aria-label={texto} /> : (
-                          <Tooltip delayDuration={80}>
-                            <TooltipTrigger asChild>
-                              {ruta ? (
-                                <button type="button" aria-label={`${texto}. Ver detalle`} onClick={() => navegar(ruta)}
-                                  className={cn(base, 'cursor-pointer hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring')}><celda.Icono className="size-4" aria-hidden /></button>
-                              ) : (
-                                <div role="img" aria-label={texto} className={base}><celda.Icono className="size-4" aria-hidden /></div>
-                              )}
-                            </TooltipTrigger>
-                            <TooltipContent side="top" className="w-64 rounded-xl border-0 bg-popover p-3 text-popover-foreground shadow-s3">
-                              <div className="grid gap-2.5">
-                                {delDia.slice(0, 2).map(({ e, s: st }) => {
-                                  const T = TIPOS[e.origen]; const I = st === 'revision' ? ICONO_REVISION : T.icono;
-                                  return (
-                                    <div key={`${e.id}-${st}`} className="flex gap-2.5">
-                                      <span aria-hidden className={cn('grid size-8 shrink-0 place-items-center rounded-full', T.chip)}><I className="size-4" /></span>
-                                      <div className="min-w-0 text-left">
-                                        {st === 'revision' ? <p className="text-xs text-muted-foreground">Revisión</p> : null}
-                                        <p className="text-sm font-semibold leading-snug">{nombreCorto(e)}</p>
-                                        {st === 'viaje' && textoEstudiantes(e.estudiantes) && (
-                                          <p className="mt-0.5 flex items-center gap-1 text-xs"><Users className="size-3" aria-hidden />{textoEstudiantes(e.estudiantes)}</p>
-                                        )}
-                                        <p className="mt-0.5 text-xs text-muted-foreground">{fmtCorto(e.desde)} → {fmtCorto(st === 'revision' ? e.hasta : e.finViaje)}</p>
+                  {(() => {
+                    const evs = eventos.filter((e) => e.vehiculoId === v.id);
+                    // Se calcula cada día; los días seguidos con lo mismo (un viaje de 3 días, un mantenimiento largo) se funden en una sola celda con un solo ícono.
+                    const info = Array.from({ length: dias }, (_, i) => {
+                      const ini = inicioDia(mes.a, mes.m, i + 1), fin = ini + DIA_MS;
+                      const delDia = evs.map((e) => ({ e, s: estadoEn(e, ini, fin) })).filter((x) => x.s);
+                      const libres = ventanasLibres(tramosDelDia(delDia.map((x) => x.e), ini, fin), ini, fin);
+                      const principal = delDia.find((x) => x.s === 'viaje') ?? delDia[0];
+                      // Solo se parte la celda cuando el mismo día hay un mantenimiento y un viaje (u otra reserva).
+                      const mant = delDia.find((x) => x.e.origen === 'bloqueo');
+                      const otro = delDia.find((x) => x.e.origen !== 'bloqueo');
+                      const partes = mant && otro ? [mant, otro].sort((x, y) => Date.parse(x.e.desde) - Date.parse(y.e.desde)) : principal ? [principal] : [];
+                      const firma = partes.length === 1 && principal ? `${principal.e.id}|${principal.s}` : null;
+                      return { i, delDia, libres, principal, partes, firma };
+                    });
+                    const grupos: { firma: string | null; celdas: typeof info }[] = [];
+                    for (const c of info) {
+                      const u = grupos[grupos.length - 1];
+                      if (u && c.firma && c.firma === u.firma) u.celdas.push(c); else grupos.push({ firma: c.firma, celdas: [c] });
+                    }
+                    return grupos.map(({ celdas }) => {
+                      const primera = celdas[0], ultima = celdas[celdas.length - 1];
+                      const n = celdas.length;
+                      const { delDia, principal, partes } = primera;
+                      const dia = (c: typeof primera) => `${c.i + 1} de ${tituloMes}`;
+                      const lineasLibres = (n > 1 ? [primera, ultima] : [primera])
+                        .filter((c) => c.libres.length)
+                        .map((c) => (n > 1 ? `${dia(c)}: ` : '') + textoLibres(c.libres));
+                      const texto = principal
+                        ? `${v.nombre}, ${n > 1 ? `del ${primera.i + 1} al ${dia(ultima)}` : dia(primera)}: ${delDia.map((x) => `${TIPOS[x.e.origen].nombre} – ${nombreCorto(x.e)}`).join('; ')}${lineasLibres.length ? `. ${lineasLibres.join('. ')}` : ''}`
+                        : `${v.nombre}, ${dia(primera)}: libre todo el día`;
+                      const finde = [0, 6].includes(new Date(Date.UTC(mes.a, mes.m, primera.i + 1)).getUTCDay());
+                      const hoyCol = esMesActual && celdas.some((c) => hoy.d === c.i + 1);
+                      const ruta = principal ? rutaDe(principal.e) : null;
+                      const base = cn('relative flex h-9 w-full overflow-hidden rounded-md transition-[filter,box-shadow] duration-150',
+                        !principal && 'border border-dashed border-border/80');
+                      const contenido = <>{partes.map((x, k) => {
+                        const T = TIPOS[x.e.origen]; const I = x.s === 'revision' ? ICONO_REVISION : T.icono;
+                        return (
+                          <span key={k} aria-hidden className={cn('grid h-full flex-1 place-items-center', x.s === 'viaje' ? T.solido : T.suave)}>
+                            <I className={cn(partes.length > 1 ? 'size-3.5' : 'size-4', x.s === 'viaje' ? T.solido.split(' ').find((c) => c.startsWith('text-')) : T.textoSuave)} />
+                          </span>
+                        );
+                      })}</>;
+                      return (
+                        <td key={primera.i} colSpan={n} className={cn('border-t p-0.5', hoyCol && 'bg-primary/5', finde && !hoyCol && 'bg-muted/40')}>
+                          {!principal ? <div className={base} role="img" aria-label={texto} /> : (
+                            <Tooltip delayDuration={80}>
+                              <TooltipTrigger asChild>
+                                {ruta ? (
+                                  <button type="button" aria-label={`${texto}. Ver detalle`} onClick={() => navegar(ruta)}
+                                    className={cn(base, 'cursor-pointer hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring')}>{contenido}</button>
+                                ) : (
+                                  <div role="img" aria-label={texto} className={base}>{contenido}</div>
+                                )}
+                              </TooltipTrigger>
+                              <TooltipContent side="top" className="w-64 rounded-xl border-0 bg-popover p-3 text-popover-foreground shadow-s3">
+                                <div className="grid gap-2.5">
+                                  {delDia.slice(0, 2).map(({ e, s: estado }) => {
+                                    const T = TIPOS[e.origen]; const I = T.icono;
+                                    // La revisión se ve en sus propios días: en los del viaje solo se menciona si cae el mismo día del regreso.
+                                    const conRevision = e.origen !== 'bloqueo' && Date.parse(e.hasta) > Date.parse(e.finViaje) && (estado === 'revision' || diaBogota(Date.parse(e.hasta)) === diaBogota(Date.parse(e.finViaje)));
+                                    return (
+                                      <div key={e.id} className="flex gap-2.5">
+                                        <span aria-hidden className={cn('grid size-8 shrink-0 place-items-center rounded-full', T.chip)}><I className="size-4" /></span>
+                                        <div className="min-w-0 text-left">
+                                          <p className="text-sm font-semibold leading-snug">{nombreCorto(e)}</p>
+                                          {textoEstudiantes(e.estudiantes) && (
+                                            <p className="mt-0.5 flex items-center gap-1 text-xs"><Users className="size-3" aria-hidden />{textoEstudiantes(e.estudiantes)}</p>
+                                          )}
+                                          {estado === 'viaje' && <p className="mt-0.5 text-xs text-muted-foreground">{fmtCorto(e.desde)} → {fmtCorto(e.finViaje)}</p>}
+                                          {conRevision && <p className="flex items-center gap-1 text-xs text-muted-foreground"><ICONO_REVISION className="size-3 shrink-0" aria-hidden />Revisión hasta {fmtCorto(e.hasta)}</p>}
+                                        </div>
                                       </div>
-                                    </div>
-                                  );
-                                })}
-                                {delDia.length > 2 && <p className="text-xs text-muted-foreground">+{delDia.length - 2} más ese día</p>}
-                                {ruta && <p className="border-t pt-2 text-xs font-medium text-primary">{principal.e.origen === 'salida' ? 'Ver detalle de la salida' : 'Ver reservas'} ›</p>}
-                              </div>
-                            </TooltipContent>
-                          </Tooltip>
-                        )}
-                      </td>
-                    );
-                  })}
+                                    );
+                                  })}
+                                  {delDia.length > 2 && <p className="text-xs text-muted-foreground">+{delDia.length - 2} más ese día</p>}
+                                  <div className={cn('grid gap-1 border-t pt-2 text-xs font-medium', lineasLibres.length ? 'text-success' : 'text-muted-foreground')}>
+                                    {(lineasLibres.length ? lineasLibres : [n > 1 ? 'El bus no estará disponible en estos días' : 'El bus no estará disponible ese día']).map((t) => (
+                                      <p key={t} className="flex items-center gap-1.5"><CheckCircle2 className="size-3.5 shrink-0" aria-hidden />{t}</p>
+                                    ))}
+                                  </div>
+                                  {ruta && <p className="text-xs font-medium text-primary">{principal.e.origen === 'salida' ? 'Ver detalle de la salida' : 'Ver reservas'} ›</p>}
+                                </div>
+                              </TooltipContent>
+                            </Tooltip>
+                          )}
+                        </td>
+                      );
+                    });
+                  })()}
                 </tr>
               ))}
               {visibles.length === 0 && <tr><td colSpan={dias + 1} className="px-4 py-8 text-center text-sm text-muted-foreground">No hay vehículos para mostrar.</td></tr>}

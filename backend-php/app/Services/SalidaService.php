@@ -113,6 +113,9 @@ final class SalidaService
                 if ($b <= $a) {
                     throw new NegocioException('FECHAS_INVALIDAS', 'La fecha de regreso debe ser posterior a la de salida.');
                 }
+                if ($a <= Fechas::ahora()) {
+                    throw new NegocioException('FECHAS_INVALIDAS', 'La fecha y hora de salida deben ser posteriores a la hora actual.');
+                }
                 $rangos[] = [$a, $b];
             }
             for ($i = 0; $i < count($rangos); $i++) {

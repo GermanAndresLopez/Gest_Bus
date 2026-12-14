@@ -15,7 +15,11 @@ const MES_CORTO = new Intl.DateTimeFormat('es-CO', { month: 'short' });
 const FORMATO_DIA = new Intl.DateTimeFormat('es-CO', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
 const dos = (n: number) => String(n).padStart(2, '0');
 const aClave = (a: number, m: number, d: number) => `${a}-${dos(m + 1)}-${dos(d)}`;
-const HORAS = Array.from({ length: 24 }, (_, i) => i);
+const HORAS = Array.from({ length: 12 }, (_, i) => i + 1);
+/** Reloj de 12 horas: 0 y 12 son «12»; `pm` suma 12. */
+const a12 = (h: number) => (h % 12 === 0 ? 12 : h % 12);
+const a24 = (h12: number, pm: boolean) => (h12 % 12) + (pm ? 12 : 0);
+const SUFIJO = (h: number) => (h < 12 ? 'a. m.' : 'p. m.');
 const MINUTOS = Array.from({ length: 12 }, (_, i) => i * 5);
 const NOMBRES_MES = Array.from({ length: 12 }, (_, i) => MES_CORTO.format(new Date(2000, i, 1)).replace('.', ''));
 
@@ -26,34 +30,38 @@ function leer(valor: string): Partes | null {
 }
 const primeroDeMes = (d: Date) => new Date(d.getFullYear(), d.getMonth(), 1);
 
-/** Texto que se muestra en el campo: dd/mm/aaaa [hh:mm]. */
+/** Texto que se muestra en el campo: dd/mm/aaaa [hh:mm a. m.]. */
 const aTexto = (valor: string, conHora: boolean) => {
   const p = leer(valor);
-  return p ? `${dos(p.d)}/${dos(p.m + 1)}/${p.a}${conHora ? ` ${dos(p.h)}:${dos(p.min)}` : ''}` : '';
+  return p ? `${dos(p.d)}/${dos(p.m + 1)}/${p.a}${conHora ? ` ${dos(a12(p.h))}:${dos(p.min)} ${SUFIJO(p.h)}` : ''}` : '';
 };
 /** Da formato a lo que se teclea: solo dígitos, con las barras, los dos puntos y el espacio puestos solos. */
-function mascara(entrada: string, conHora: boolean): string {
+function mascara(entrada: string, conHora: boolean, borrando = false): string {
   const n = entrada.replace(/\D/g, '').slice(0, conHora ? 12 : 8);
   let s = n.slice(0, 2);
   if (n.length > 2) s += `/${n.slice(2, 4)}`;
   if (n.length > 4) s += `/${n.slice(4, 8)}`;
   if (conHora && n.length > 8) s += ` ${n.slice(8, 10)}`;
   if (conHora && n.length > 10) s += `:${n.slice(10, 12)}`;
+  // a. m. / p. m.: se escribe «a» o «p» y el resto se completa solo (al borrar no se vuelve a poner).
+  const letra = /[ap]/i.exec(entrada.replace(/^[\d/ :]*/, ''))?.[0]?.toLowerCase();
+  if (conHora && n.length >= 12 && letra && !borrando) s += ` ${letra}. m.`;
   return s;
 }
 /** Texto completo y válido -> valor interno; si no, null. */
 function aValor(texto: string, conHora: boolean): string | null {
-  const r = /^(\d{2})\/(\d{2})\/(\d{4})(?: (\d{2}):(\d{2}))?$/.exec(texto);
+  const r = /^(\d{2})\/(\d{2})\/(\d{4})(?: (\d{2}):(\d{2}) ([ap])\. m\.)?$/.exec(texto);
   if (!r || (conHora && !r[4])) return null;
-  const [d, m, a, h, min] = [+r[1], +r[2], +r[3], r[4] ? +r[4] : 0, r[5] ? +r[5] : 0];
+  if (r[4] && (+r[4] < 1 || +r[4] > 12)) return null;
+  const [d, m, a, h, min] = [+r[1], +r[2], +r[3], r[4] ? a24(+r[4], r[6] === 'p') : 0, r[5] ? +r[5] : 0];
   const f = new Date(a, m - 1, d);
-  if (a < 1900 || f.getMonth() !== m - 1 || f.getDate() !== d || h > 23 || min > 59) return null;
+  if (a < 1900 || f.getMonth() !== m - 1 || f.getDate() !== d || min > 59) return null;
   return conHora ? `${aClave(a, m - 1, d)}T${dos(h)}:${dos(min)}` : aClave(a, m - 1, d);
 }
 
 type Vista = 'dias' | 'meses' | 'anios';
 
-function Calendario({ elegida, mes, onMes, onElegir }: { elegida: Partes | null; mes: Date; onMes: (d: Date) => void; onElegir: (a: number, m: number, d: number) => void }) {
+function Calendario({ elegida, mes, onMes, onElegir, minDia }: { elegida: Partes | null; mes: Date; onMes: (d: Date) => void; onElegir: (a: number, m: number, d: number) => void; minDia?: string }) {
   const [vista, setVista] = useState<Vista>('dias');
   const hoy = new Date();
   const claveHoy = aClave(hoy.getFullYear(), hoy.getMonth(), hoy.getDate());
@@ -93,14 +101,16 @@ function Calendario({ elegida, mes, onMes, onElegir }: { elegida: Partes | null;
               const clave = aClave(c.getFullYear(), c.getMonth(), c.getDate());
               const fuera = c.getMonth() !== mes.getMonth();
               const sel = clave === claveElegida;
+              const pasado = !!minDia && clave < minDia;   // día anterior al mínimo permitido: no se puede elegir
               return (
                 <button
                   key={clave} type="button" role="gridcell" aria-selected={sel} aria-current={clave === claveHoy ? 'date' : undefined}
-                  aria-label={FORMATO_DIA.format(c)} onClick={() => onElegir(c.getFullYear(), c.getMonth(), c.getDate())}
+                  aria-label={FORMATO_DIA.format(c)} disabled={pasado} onClick={() => onElegir(c.getFullYear(), c.getMonth(), c.getDate())}
                   className={cn(
                     'mx-auto grid size-9 place-items-center rounded-full text-sm tabular-nums transition-colors duration-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
                     fuera ? 'text-muted-foreground/50' : 'text-foreground',
-                    !sel && 'hover:bg-secondary',
+                    !sel && !pasado && 'hover:bg-secondary',
+                    pasado && 'cursor-not-allowed text-muted-foreground/30 line-through',
                     clave === claveHoy && !sel && 'font-semibold text-primary',
                     sel && 'bg-primary font-semibold text-primary-foreground hover:bg-primary',
                   )}
@@ -144,7 +154,7 @@ function Calendario({ elegida, mes, onMes, onElegir }: { elegida: Partes | null;
 }
 
 /** Columna con desplazamiento (como la rueda de hora de iOS). */
-function Columna({ valores, actual, onElegir, etiqueta }: { valores: number[]; actual: number; onElegir: (n: number) => void; etiqueta: string }) {
+function Columna({ valores, actual, onElegir, etiqueta, fmt = dos }: { valores: number[]; actual: number; onElegir: (n: number) => void; etiqueta: string; fmt?: (n: number) => string }) {
   const ref = useRef<HTMLUListElement>(null);
   useEffect(() => { ref.current?.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: 'center' }); }, []);
   const lista = valores.includes(actual) ? valores : [...valores, actual].sort((a, b) => a - b);
@@ -152,7 +162,7 @@ function Columna({ valores, actual, onElegir, etiqueta }: { valores: number[]; a
     <ul ref={ref} role="listbox" aria-label={etiqueta} className="h-28 w-14 snap-y space-y-0.5 overflow-y-auto rounded-xl bg-secondary p-1 [scrollbar-width:none]">
       {lista.map((n) => (
         <li key={n} role="option" aria-selected={n === actual}>
-          <button type="button" onClick={() => onElegir(n)} className={cn('grid h-8 w-full snap-center place-items-center rounded-lg text-sm tabular-nums transition-colors', n === actual ? 'bg-background font-semibold shadow-s1' : 'text-muted-foreground hover:text-foreground')}>{dos(n)}</button>
+          <button type="button" onClick={() => onElegir(n)} className={cn('grid h-8 w-full snap-center place-items-center rounded-lg text-sm tabular-nums transition-colors', n === actual ? 'bg-background font-semibold shadow-s1' : 'text-muted-foreground hover:text-foreground')}>{fmt(n)}</button>
         </li>
       ))}
     </ul>
@@ -170,6 +180,8 @@ interface Props {
   placeholder?: string;
   /** Fecha («aaaa-mm-dd») en la que se abre el calendario cuando no hay valor; p. ej. el inicio del periodo elegido. */
   vistaInicial?: string;
+  /** Primer día elegible («aaaa-mm-dd»); los anteriores se muestran desactivados. */
+  min?: string;
   id?: string;
   disabled?: boolean;
   className?: string;
@@ -177,7 +189,7 @@ interface Props {
   'aria-describedby'?: string;
 }
 
-export function SelectorFecha({ value, onChange, conHora, variante = 'campo', etiqueta, placeholder, vistaInicial, id, disabled, className, ...aria }: Props) {
+export function SelectorFecha({ value, onChange, conHora, variante = 'campo', etiqueta, placeholder, vistaInicial, min, id, disabled, className, ...aria }: Props) {
   const [abierto, setAbierto] = useState(false);
   const [texto, setTexto] = useState(() => aTexto(value, !!conHora));
   const [enfocado, setEnfocado] = useState(false);
@@ -206,7 +218,7 @@ export function SelectorFecha({ value, onChange, conHora, variante = 'campo', et
   const irAHoy = () => { const t = new Date(); setMes(primeroDeMes(t)); emitir(t.getFullYear(), t.getMonth(), t.getDate(), partes?.h ?? 8, partes?.min ?? 0); };
 
   const alEscribir = (crudo: string) => {
-    const t = mascara(crudo, !!conHora);
+    const t = mascara(crudo, !!conHora, crudo.length < texto.length);
     setTexto(t);
     const v = aValor(t, !!conHora);
     if (v !== null) { onChange(v); const p = leer(v); if (p) setMes(new Date(p.a, p.m, 1)); }
@@ -219,13 +231,13 @@ export function SelectorFecha({ value, onChange, conHora, variante = 'campo', et
   };
 
   const esFiltro = variante === 'filtro';
-  const marcador = conHora ? 'dd/mm/aaaa hh:mm' : 'dd/mm/aaaa';
+  const marcador = conHora ? 'dd/mm/aaaa hh:mm a. m.' : 'dd/mm/aaaa';
   const entrada = (
     <input
       id={id} type="text" inputMode="numeric" autoComplete="off" disabled={disabled} value={texto} placeholder={placeholder ?? marcador}
       onChange={(e) => alEscribir(e.target.value)} onFocus={() => setEnfocado(true)} onBlur={alSalir}
       onKeyDown={(e) => { if (e.key === 'ArrowDown') { e.preventDefault(); setAbierto(true); } if (e.key === 'Enter') { e.preventDefault(); (e.target as HTMLInputElement).blur(); } }}
-      className={cn('min-w-0 bg-transparent tabular-nums outline-none placeholder:text-muted-foreground', esFiltro ? cn('text-sm font-medium', conHora ? 'w-[8.6rem]' : 'w-[5.9rem]') : 'flex-1 py-1')}
+      className={cn('min-w-0 bg-transparent tabular-nums outline-none placeholder:text-muted-foreground', esFiltro ? cn('text-sm font-medium', conHora ? 'w-[11rem]' : 'w-[5.9rem]') : 'flex-1 py-1')}
       {...aria}
     />
   );
@@ -256,14 +268,16 @@ export function SelectorFecha({ value, onChange, conHora, variante = 'campo', et
         </div>
       </PopoverAnchor>
       <PopoverContent align="start" onOpenAutoFocus={(e) => e.preventDefault()} className="w-auto rounded-2xl border-0 p-3 shadow-s3">
-        <Calendario elegida={partes} mes={mes} onMes={setMes} onElegir={elegirDia} />
+        <Calendario elegida={partes} mes={mes} onMes={setMes} onElegir={elegirDia} minDia={min?.slice(0, 10)} />
         {conHora && (
           <div className="mt-3 flex items-center justify-between gap-3 border-t pt-3">
             <span className="pl-1 text-sm font-medium">Hora</span>
             <div className="flex items-center gap-1.5">
-              <Columna etiqueta="Hora" valores={HORAS} actual={partes?.h ?? 8} onElegir={(h) => elegirHora(h, partes?.min ?? 0)} />
+              <Columna etiqueta="Hora" valores={HORAS} actual={a12(partes?.h ?? 8)} onElegir={(h12) => elegirHora(a24(h12, (partes?.h ?? 8) >= 12), partes?.min ?? 0)} />
               <span aria-hidden className="font-semibold">:</span>
               <Columna etiqueta="Minutos" valores={MINUTOS} actual={partes?.min ?? 0} onElegir={(m) => elegirHora(partes?.h ?? 8, m)} />
+              <Columna etiqueta="a. m. o p. m." valores={[0, 1]} actual={(partes?.h ?? 8) >= 12 ? 1 : 0} fmt={(n) => (n ? 'p. m.' : 'a. m.')}
+                onElegir={(n) => elegirHora(a24(a12(partes?.h ?? 8), n === 1), partes?.min ?? 0)} />
             </div>
           </div>
         )}

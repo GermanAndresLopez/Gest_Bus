@@ -1,5 +1,6 @@
 // Esquemas Zod de ayuda al usuario. Las reglas críticas se validan DE NUEVO en el servidor.
 import { z } from 'zod';
+import { ahoraIso, isoADia, isoAInputLocal } from './fechas';
 
 export const esquemaFecha = z
   .object({
@@ -9,6 +10,11 @@ export const esquemaFecha = z
   .refine((f) => !f.fechaHoraSalida || !f.fechaHoraRegreso || f.fechaHoraRegreso > f.fechaHoraSalida, {
     message: 'El regreso debe ser posterior a la salida',
     path: ['fechaHoraRegreso'],
+  })
+  // La salida debe ser en el futuro (hora de Bogotá): no se puede pedir «hoy a las 8 a. m.» cuando ya son las 3 p. m.
+  .refine((f) => !f.fechaHoraSalida || f.fechaHoraSalida > isoAInputLocal(ahoraIso()), {
+    message: 'La salida debe ser posterior a la hora actual',
+    path: ['fechaHoraSalida'],
   });
 
 export const esquemaSalida = z
@@ -59,6 +65,10 @@ export const esquemaTutoria = z
   .refine((v) => !v.fechaSalida || !v.fechaRegreso || v.fechaRegreso >= v.fechaSalida, {
     message: 'El regreso no puede ser anterior a la salida',
     path: ['fechaRegreso'],
+  })
+  .refine((v) => !v.fechaSalida || v.fechaSalida >= isoADia(ahoraIso()), {
+    message: 'La fecha de salida no puede ser anterior a hoy',
+    path: ['fechaSalida'],
   })
   .refine((v) => Math.round(v.duracionDias * 2) === v.duracionDias * 2, {
     message: 'La duración va en pasos de 0,5 días',

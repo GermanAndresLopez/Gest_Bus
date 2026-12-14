@@ -87,6 +87,9 @@ final class TutoriaService
             if ($fin < $ini) {
                 throw new NegocioException('FECHAS_INVALIDAS', 'La fecha de regreso no puede ser anterior a la de salida.');
             }
+            if (Fechas::diaLocal($ini) < Fechas::diaLocal(Fechas::ahora())) {
+                throw new NegocioException('FECHAS_INVALIDAS', 'La fecha de salida no puede ser anterior a hoy.');
+            }
             if (!is_array($estudiantes) || !$estudiantes) {
                 throw new NegocioException('VALIDACION', 'Debe registrar al menos un estudiante supervisado.');
             }

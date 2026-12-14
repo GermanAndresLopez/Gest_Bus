@@ -9,7 +9,7 @@ import { repos } from '../../data';
 import { mensajeDeError } from '../../data/errores';
 import { esquemaSalida, type FormularioSalida } from '../../dominio/esquemas';
 import type { AlertasPayload, SalidaPayload, TipoTransporte } from '../../dominio/tipos';
-import { duracionSalida, inputLocalAIso, isoAInputLocal } from '../../dominio/fechas';
+import { ahoraIso, duracionSalida, inputLocalAIso, isoAInputLocal } from '../../dominio/fechas';
 import { useAuth } from '../../auth/AuthContext';
 import { TEXTO_AYUDA_APROBACION } from '../../config';
 import { useAsignaturas, useCiudades, useDocentes, useObservaciones, useParametro, usePeriodoActivo, useProgramas } from '../../hooks/useCatalogos';
@@ -251,10 +251,10 @@ export default function FormularioSalida() {
               return (
                 <div key={f.id} className="grid gap-3 rounded-lg border bg-muted/30 p-3 md:grid-cols-[1fr_1fr_auto] md:items-start">
                   <Campo label={`Salida (fecha ${i + 1})`} requerido error={e?.fechaHoraSalida?.message}>
-                    <SelectorFecha conHora value={v.fechas[i]?.fechaHoraSalida ?? ''} onChange={(x) => setValue(`fechas.${i}.fechaHoraSalida` as const, x, { shouldValidate: true, shouldDirty: true })} />
+                    <SelectorFecha conHora min={isoAInputLocal(ahoraIso())} value={v.fechas[i]?.fechaHoraSalida ?? ''} onChange={(x) => setValue(`fechas.${i}.fechaHoraSalida` as const, x, { shouldValidate: true, shouldDirty: true })} />
                   </Campo>
                   <Campo label="Regreso estimado" requerido error={e?.fechaHoraRegreso?.message}>
-                    <SelectorFecha conHora value={v.fechas[i]?.fechaHoraRegreso ?? ''} onChange={(x) => setValue(`fechas.${i}.fechaHoraRegreso` as const, x, { shouldValidate: true, shouldDirty: true })} />
+                    <SelectorFecha conHora min={v.fechas[i]?.fechaHoraSalida || isoAInputLocal(ahoraIso())} value={v.fechas[i]?.fechaHoraRegreso ?? ''} onChange={(x) => setValue(`fechas.${i}.fechaHoraRegreso` as const, x, { shouldValidate: true, shouldDirty: true })} />
                   </Campo>
                   <div className="flex items-center justify-between gap-2 md:mt-6">
                     <Badge variant="muted">{duracion ? `Duración: ${duracion}` : 'Duración: —'}</Badge>
