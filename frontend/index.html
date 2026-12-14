@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="es-CO">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/logo-upc.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#ffffff" />
+    <title>Salidas, Tutorías y Transporte – UPC</title>
+    <script>
+      /* Aplica las preferencias antes de pintar (evita el destello claro→oscuro). Espejo de aplicar() en Preferencias.tsx. */
+      (function () {
+        try {
+          var p = JSON.parse(localStorage.getItem('upc.preferencias') || '{}');
+          var r = document.documentElement;
+          var oscuro = p.tema === 'oscuro' || (p.tema === 'sistema' && matchMedia('(prefers-color-scheme: dark)').matches);
+          if (oscuro) { r.classList.add('dark'); r.style.colorScheme = 'dark'; }
+          r.dataset.texto = p.texto || 'normal';
+          r.dataset.movimiento = p.sinMovimiento ? 'reducido' : 'normal';
+          r.dataset.daltonismo = p.daltonismo ? 'si' : 'no';
+        } catch (e) {}
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

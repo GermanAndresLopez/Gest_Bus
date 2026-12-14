@@ -1,0 +1,24 @@
+# Secretos y entornos locales (NUNCA subir)
+.env
+.env.*
+!.env.example
+supabase/.env
+supabase/.temp/
+supabase/.branches/
+
+# Node / frontend
+node_modules/
+frontend/dist/
+
+# PHP / Laravel
+backend-php/vendor/
+backend-php/.env
+backend-php/storage/*.key
+
+# Sistema
+.DS_Store
+Thumbs.db
+
+# Generados / respaldos locales
+*.tsbuildinfo
+frontend/.respaldo-ui-*/

@@ -1,0 +1,85 @@
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+
+export type Tema = 'claro' | 'oscuro' | 'sistema';
+export type TamanoTexto = 'normal' | 'grande' | 'extra';
+
+export interface Preferencias {
+  tema: Tema;
+  texto: TamanoTexto;
+  sinMovimiento: boolean;
+  daltonismo: boolean;
+}
+
+const CLAVE = 'upc.preferencias';
+export const PREFERENCIAS_INICIALES: Preferencias = { tema: 'claro', texto: 'normal', sinMovimiento: false, daltonismo: false };
+
+function leer(): Preferencias {
+  try {
+    const crudo = localStorage.getItem(CLAVE);
+    if (!crudo) return PREFERENCIAS_INICIALES;
+    return { ...PREFERENCIAS_INICIALES, ...(JSON.parse(crudo) as Partial<Preferencias>) };
+  } catch {
+    return PREFERENCIAS_INICIALES;
+  }
+}
+
+/** ¿El tema efectivo es oscuro? «sistema» sigue la preferencia del sistema operativo. */
+export function esOscuro(tema: Tema): boolean {
+  return tema === 'oscuro' || (tema === 'sistema' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+}
+
+/** Aplica las preferencias sobre <html>. El mismo código vive en index.html para evitar el destello al cargar. */
+export function aplicar(p: Preferencias) {
+  const raiz = document.documentElement;
+  const oscuro = esOscuro(p.tema);
+  const cambia = raiz.classList.contains('dark') !== oscuro;
+  const reduce = p.sinMovimiento || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (cambia && !reduce) {
+    raiz.classList.add('cambiando-tema');
+    window.setTimeout(() => raiz.classList.remove('cambiando-tema'), 350);
+  }
+  raiz.classList.toggle('dark', oscuro);
+  raiz.style.colorScheme = oscuro ? 'dark' : 'light';
+  raiz.dataset.texto = p.texto;
+  raiz.dataset.movimiento = p.sinMovimiento ? 'reducido' : 'normal';
+  raiz.dataset.daltonismo = p.daltonismo ? 'si' : 'no';
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', oscuro ? '#09090b' : '#ffffff');
+}
+
+interface Contexto {
+  prefs: Preferencias;
+  cambiar: (parcial: Partial<Preferencias>) => void;
+  restablecer: () => void;
+}
+
+const Ctx = createContext<Contexto | null>(null);
+
+export function PreferenciasProvider({ children }: { children: ReactNode }) {
+  const [prefs, setPrefs] = useState<Preferencias>(leer);
+
+  useEffect(() => {
+    aplicar(prefs);
+    try { localStorage.setItem(CLAVE, JSON.stringify(prefs)); } catch { /* almacenamiento no disponible */ }
+  }, [prefs]);
+
+  // Con tema «sistema», reacciona si el sistema cambia de claro a oscuro.
+  useEffect(() => {
+    if (prefs.tema !== 'sistema') return;
+    const mq = window.matchMedia('(prefers-color-scheme: dark)');
+    const alCambiar = () => aplicar(prefs);
+    mq.addEventListener('change', alCambiar);
+    return () => mq.removeEventListener('change', alCambiar);
+  }, [prefs]);
+
+  const cambiar = useCallback((parcial: Partial<Preferencias>) => setPrefs((a) => ({ ...a, ...parcial })), []);
+  const restablecer = useCallback(() => setPrefs(PREFERENCIAS_INICIALES), []);
+  const valor = useMemo(() => ({ prefs, cambiar, restablecer }), [prefs, cambiar, restablecer]);
+
+  return <Ctx.Provider value={valor}>{children}</Ctx.Provider>;
+}
+
+export function usePreferencias() {
+  const c = useContext(Ctx);
+  if (!c) throw new Error('usePreferencias debe usarse dentro de PreferenciasProvider');
+  return c;
+}

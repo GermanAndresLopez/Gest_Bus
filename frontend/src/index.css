@@ -1,0 +1,184 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  /* Paleta neutra (zinc, como shadcn). El verde institucional UPC es el único color de marca: --primary.
+     Todos los colores son HSL "h s% l%". Claro por defecto; oscuro y las demás opciones se eligen en Configuración. */
+  :root {
+    color-scheme: light;
+    --background: 0 0% 100%;
+    --foreground: 240 10% 4%;
+    --card: 0 0% 100%;
+    --card-foreground: 240 10% 4%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 240 10% 4%;
+    --primary: 123 56% 24%;               /* verde UPC */
+    --primary-foreground: 0 0% 100%;
+    --secondary: 240 5% 96%;
+    --secondary-foreground: 240 6% 10%;
+    --muted: 240 5% 96%;
+    --muted-foreground: 240 4% 40%;       /* ≥ 7:1 sobre blanco */
+    --accent: 240 5% 96%;
+    --accent-foreground: 240 6% 10%;
+    --destructive: 0 72% 42%;
+    --destructive-foreground: 0 0% 100%;
+    /* Texto blanco sobre estos tres: ≥ 4,5:1 (calculado). */
+    --success: 123 46% 30%;
+    --success-foreground: 0 0% 100%;
+    --warning: 33 100% 32%;
+    --warning-foreground: 0 0% 100%;
+    --info: 207 80% 38%;
+    --info-foreground: 0 0% 100%;
+    --border: 240 6% 90%;
+    --input: 240 4% 56%;                  /* borde de campos: ≥ 3:1 contra el fondo (HIG: color › contrast) */
+    --ring: 207 80% 38%;                  /* anillo de foco: azul, 5,7:1 sobre blanco */
+    --radius: 0.5rem;
+    --sidebar-background: 240 5% 98%;
+    --sidebar-foreground: 240 5% 26%;
+    --sidebar-primary: 123 56% 24%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 240 5% 94%;
+    --sidebar-accent-foreground: 240 6% 10%;
+    --sidebar-border: 240 6% 90%;
+    --sidebar-ring: 207 80% 38%;
+    /* Curva de salida fuerte: respuesta inmediata y asentamiento suave. */
+    --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+    /* Profundidad: sombras en capas, suaves (sutil premium). */
+    --sombra-1: 0 1px 2px hsl(240 10% 4% / 0.05), 0 1px 1px hsl(240 10% 4% / 0.03);
+    --sombra-2: 0 1px 2px hsl(240 10% 4% / 0.04), 0 4px 12px -2px hsl(240 10% 4% / 0.08), 0 12px 24px -8px hsl(240 10% 4% / 0.06);
+    --sombra-3: 0 2px 4px hsl(240 10% 4% / 0.05), 0 12px 28px -6px hsl(240 10% 4% / 0.14), 0 24px 48px -12px hsl(240 10% 4% / 0.10);
+    --halo-primario: 123 56% 24%;
+    /* Acentos para identificar secciones y datos (≥ 3:1 sobre blanco). */
+    --ac-azul: 217 88% 46%; --ac-violeta: 262 62% 52%; --ac-ambar: 32 96% 38%; --ac-cian: 187 92% 31%; --ac-rosa: 335 74% 46%;
+    /* Resorte con un leve rebote (amortiguamiento ≈ 0,8): solo para gestos con inercia, p. ej. el interruptor. */
+    --spring: linear(0, 0.012, 0.047 2.3%, 0.19 5.4%, 0.55 10.4%, 0.84 15%, 1.02 19.5%, 1.07 22.5%, 1.065 26%, 1.03 31%, 1.005 37%, 0.997 44%, 1);
+  }
+
+  .dark {
+    color-scheme: dark;
+    --background: 240 10% 4%;
+    --foreground: 240 5% 96%;
+    --card: 240 8% 7%;
+    --card-foreground: 240 5% 96%;
+    --popover: 240 8% 8%;
+    --popover-foreground: 240 5% 96%;
+    --primary: 123 42% 52%;
+    --primary-foreground: 240 10% 4%;
+    --secondary: 240 5% 14%;
+    --secondary-foreground: 240 5% 96%;
+    --muted: 240 5% 13%;
+    --muted-foreground: 240 5% 68%;
+    --accent: 240 5% 15%;
+    --accent-foreground: 240 5% 96%;
+    --destructive: 0 72% 60%;
+    --destructive-foreground: 240 10% 4%;
+    --success: 123 42% 54%;
+    --success-foreground: 240 10% 4%;
+    --warning: 38 95% 56%;
+    --warning-foreground: 240 10% 4%;
+    --info: 207 90% 64%;
+    --info-foreground: 240 10% 4%;
+    --border: 240 5% 18%;
+    --input: 240 5% 42%;
+    --ring: 207 90% 64%;
+    --sidebar-background: 240 8% 6%;
+    --sidebar-foreground: 240 5% 80%;
+    --sidebar-primary: 123 42% 52%;
+    --sidebar-primary-foreground: 240 10% 4%;
+    --sidebar-accent: 240 5% 14%;
+    --sidebar-accent-foreground: 240 5% 96%;
+    --sidebar-border: 240 5% 15%;
+    --sidebar-ring: 207 90% 64%;
+    --sombra-1: 0 1px 2px hsl(0 0% 0% / 0.4);
+    --sombra-2: 0 1px 2px hsl(0 0% 0% / 0.4), 0 6px 16px -4px hsl(0 0% 0% / 0.5);
+    --sombra-3: 0 2px 4px hsl(0 0% 0% / 0.4), 0 16px 32px -8px hsl(0 0% 0% / 0.6);
+    --halo-primario: 123 42% 52%;
+    --ac-azul: 217 92% 68%; --ac-violeta: 262 85% 74%; --ac-ambar: 38 96% 58%; --ac-cian: 187 85% 52%; --ac-rosa: 335 85% 70%;
+  }
+
+  /* Material translúcido (HIG: materials): desenfoque + saturación; el borde superior claro es la luz sobre el vidrio. */
+  .material {
+    background-color: hsl(var(--background) / 0.72);
+    -webkit-backdrop-filter: blur(20px) saturate(180%);
+    backdrop-filter: blur(20px) saturate(180%);
+  }
+  @media (prefers-reduced-transparency: reduce) {
+    .material { background-color: hsl(var(--background)); -webkit-backdrop-filter: none; backdrop-filter: none; }
+  }
+  @media (prefers-contrast: more) {
+    .material { background-color: hsl(var(--background)); -webkit-backdrop-filter: none; backdrop-filter: none; }
+  }
+  /* Al cambiar de tema los colores se funden en lugar de saltar (evita el destello brusco claro↔oscuro). */
+  html.cambiando-tema, html.cambiando-tema *, html.cambiando-tema *::before, html.cambiando-tema *::after {
+    transition: background-color 280ms ease, border-color 280ms ease, color 280ms ease, fill 280ms ease, stroke 280ms ease !important;
+  }
+
+  /* Daltonismo: los estados dejan de depender de rojo/verde. Éxito = azul, error = bermellón, aviso = ámbar, info = violeta.
+     Además cada estado ya lleva ícono y texto (nunca solo color). */
+  html[data-daltonismo='si'] {
+    --success: 201 100% 30%; --success-foreground: 0 0% 100%;
+    --warning: 43 100% 28%;  --warning-foreground: 0 0% 100%;
+    --info: 262 52% 46%;     --info-foreground: 0 0% 100%;
+    --destructive: 17 100% 36%; --destructive-foreground: 0 0% 100%;
+  }
+  html.dark[data-daltonismo='si'] {
+    --success: 201 100% 62%; --success-foreground: 240 10% 4%;
+    --warning: 48 100% 58%;  --warning-foreground: 240 10% 4%;
+    --info: 262 80% 74%;     --info-foreground: 240 10% 4%;
+    --destructive: 17 100% 62%; --destructive-foreground: 240 10% 4%;
+  }
+
+  /* Tamaño de texto: todo está en rem, así que escala la interfaz entera. */
+  html[data-texto='grande'] { font-size: 112.5%; }
+  html[data-texto='extra'] { font-size: 125%; }
+
+  /* Contraste alto solicitado por el usuario: bordes más marcados. */
+  @media (prefers-contrast: more) {
+    :root { --border: 240 6% 40%; --input: 240 6% 30%; --muted-foreground: 240 6% 22%; }
+  }
+
+  /* Radix compensa la barra de scroll con relleno al abrir menús y diálogos; con el espacio ya reservado eso empuja la página. */
+  body[data-scroll-locked] { padding-right: 0 !important; margin-right: 0 !important; }
+
+  * { @apply border-border; }
+  html { -webkit-text-size-adjust: 100%; scrollbar-gutter: stable; }  /* la barra de scroll no mueve el contenido al cambiar de vista */
+  body {
+    @apply bg-background font-sans text-foreground antialiased;
+    -webkit-tap-highlight-color: transparent;   /* sin destello gris al tocar; el feedback lo da :active */
+    text-rendering: optimizeLegibility;
+  }
+  /* Títulos: seguimiento negativo cuanto más grandes (HIG: typography). */
+  h1 { letter-spacing: -0.022em; }
+  h2, h3 { letter-spacing: -0.014em; }
+  /* Foco visible para uso con teclado (RNF03). */
+  :focus-visible { @apply outline-none ring-2 ring-ring ring-offset-2 ring-offset-background; }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, ::before, ::after { animation-duration: 0.01ms !important; animation-delay: 0ms !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+  }
+  /* «Reducir movimiento» de Configuración: lo mismo, independiente del sistema operativo. */
+  html[data-movimiento='reducido'] *, html[data-movimiento='reducido'] ::before, html[data-movimiento='reducido'] ::after {
+    animation-duration: 0.01ms !important; animation-delay: 0ms !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important;
+  }
+}
+
+/* Movimiento sutil: entrada con desplazamiento corto + desvanecido, escalonada. Solo transform/opacity. */
+@keyframes aparecer { from { opacity: 0; } to { opacity: 1; } }
+
+/* FullCalendar dentro de una tarjeta. */
+.fc { --fc-border-color: hsl(var(--border)); --fc-button-bg-color: hsl(var(--primary)); --fc-button-border-color: hsl(var(--primary));
+  --fc-button-text-color: hsl(var(--primary-foreground));
+  --fc-button-hover-bg-color: hsl(var(--primary) / 0.9); --fc-button-active-bg-color: hsl(var(--primary) / 0.8);
+  --fc-page-bg-color: hsl(var(--card)); --fc-neutral-bg-color: hsl(var(--muted)); --fc-list-event-hover-bg-color: hsl(var(--accent));
+  --fc-today-bg-color: hsl(var(--primary) / 0.06); --fc-event-border-color: transparent; }
+.fc .fc-button { text-transform: none; font-weight: 600; min-height: 2.25rem; }
+.fc .fc-toolbar-title { font-size: 1.25rem; font-weight: 600; letter-spacing: -0.014em; }
+.fc .franja-revision { border-style: dashed; border-width: 2px; }
+.fc .fc-event { cursor: default; }
+@media (pointer: coarse) { .fc .fc-button { min-height: 2.75rem; } }
+
+@media print {
+  .no-imprimir { display: none !important; }
+  body { background: #fff; }
+}

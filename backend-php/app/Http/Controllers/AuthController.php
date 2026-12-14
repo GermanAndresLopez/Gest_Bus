@@ -1,0 +1,89 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Usuario;
+use App\Support\Db;
+use App\Support\NegocioException;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Password;
+
+class AuthController extends Controller
+{
+    /** @return array<string,mixed> */
+    public static function usuarioArray(Usuario $u): array
+    {
+        return [
+            'id' => $u->id, 'nombre' => $u->nombre, 'correo' => $u->correo, 'rol' => $u->rol, 'activo' => (bool) $u->activo,
+            'programas' => array_column(Db::select('SELECT programa_id FROM usuario_programa WHERE usuario_id = ?', [$u->id]), 'programa_id'),
+        ];
+    }
+
+    public function login(Request $r): JsonResponse
+    {
+        $correo = trim((string) $r->input('correo'));
+        $u = Usuario::where('correo', $correo)->first();
+        if (!$u || !Hash::check((string) $r->input('password'), $u->password_hash)) {
+            throw new NegocioException('AUTH', 'Correo o contraseña incorrectos.', 401);
+        }
+        if (!$u->activo) {
+            throw new NegocioException('INACTIVO', 'Su usuario está inactivo. Comuníquese con el administrador.', 403);
+        }
+        return response()->json(['token' => $u->createToken('web')->plainTextToken, 'usuario' => self::usuarioArray($u)]);
+    }
+
+    public function logout(Request $r): JsonResponse
+    {
+        $r->user()->currentAccessToken()->delete();
+        return response()->json(['ok' => true]);
+    }
+
+    public function me(Request $r): JsonResponse
+    {
+        return response()->json(self::usuarioArray($r->user()));
+    }
+
+    /** Siempre responde igual, exista o no el correo (no revela qué correos están registrados). */
+    public function recuperar(Request $r): JsonResponse
+    {
+        Password::sendResetLink(['correo' => trim((string) $r->input('correo'))]);
+        return response()->json(['ok' => true]);
+    }
+
+    public function restablecer(Request $r): JsonResponse
+    {
+        $nueva = (string) $r->input('password');
+        if (strlen($nueva) < 8) {
+            throw new NegocioException('VALIDACION', 'La contraseña debe tener al menos 8 caracteres.');
+        }
+        $estado = Password::reset(
+            ['correo' => (string) $r->input('correo'), 'password' => $nueva, 'token' => (string) $r->input('token')],
+            function (Usuario $u, string $password) {
+                $u->password_hash = Hash::make($password);
+                $u->save();
+                $u->tokens()->delete();
+            },
+        );
+        if ($estado !== Password::PASSWORD_RESET) {
+            throw new NegocioException('AUTH', 'El enlace de recuperación no es válido o ya venció. Solicite uno nuevo.', 422);
+        }
+        return response()->json(['ok' => true]);
+    }
+
+    public function cambiarPassword(Request $r): JsonResponse
+    {
+        $u = $r->user();
+        $nueva = (string) $r->input('nueva');
+        if (!Hash::check((string) $r->input('actual'), $u->password_hash)) {
+            throw new NegocioException('AUTH', 'La contraseña actual no es correcta.', 422);
+        }
+        if (strlen($nueva) < 8) {
+            throw new NegocioException('VALIDACION', 'La contraseña debe tener al menos 8 caracteres.');
+        }
+        $u->password_hash = Hash::make($nueva);
+        $u->save();
+        return response()->json(['ok' => true]);
+    }
+}

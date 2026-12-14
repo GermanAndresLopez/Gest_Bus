@@ -1,0 +1,13 @@
+# Configuración mínima de Supabase CLI (el resto toma los valores por defecto).
+# Si ya ejecutó `supabase init`, conserve su config.toml y copie solo las claves de abajo.
+project_id = "upc-logistica"
+
+[db.seed]
+enabled = true
+sql_paths = ["./seed.sql"]
+
+[auth]
+# Los usuarios los crea el administrador; nadie debe poder registrarse solo.
+enable_signup = false
+site_url = "http://localhost:5173"
+additional_redirect_urls = ["http://localhost:5173"]
