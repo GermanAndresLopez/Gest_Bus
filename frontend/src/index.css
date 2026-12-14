@@ -157,6 +157,10 @@
   /* (scrollbar-gutter: la barra de scroll no mueve el contenido al cambiar de vista) */
   /* Nada que flote o se anime puede abrir una barra horizontal. */
   body { overflow-x: clip; }
+  /* Al abrir un select/menú, Radix bloquea el scroll del <body>: sin esto la barra de scroll desaparece y la página se ensancha
+   * por la derecha (o se corre al compensar). Con la barra siempre en <html> y sin compensación, nada se mueve. */
+  html { overflow-y: scroll; }
+  html body[data-scroll-locked] { margin-right: 0 !important; padding-right: 0 !important; }
   body {
     @apply bg-background font-sans text-foreground antialiased;
     -webkit-tap-highlight-color: transparent;   /* sin destello gris al tocar; el feedback lo da :active */

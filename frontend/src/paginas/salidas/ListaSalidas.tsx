@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { Plus } from 'lucide-react';
+import { Bus, Plus } from 'lucide-react';
 import { repos } from '../../data';
 import { useAuth } from '../../auth/AuthContext';
 import type { FiltrosSolicitudes } from '../../dominio/tipos';
 import { usePeriodoActivo } from '../../hooks/useCatalogos';
 import { mensajeDeError } from '../../data/errores';
+import { fmtHora, ZONA } from '../../dominio/fechas';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -19,6 +20,9 @@ import { resumenFechas } from '../../componentes/ResumenSalida';
 import CabeceraOrden from '../../componentes/CabeceraOrden';
 import { fechaRelevante, useOrden, type Columnas } from '../../lib/orden';
 import type { Salida } from '../../dominio/tipos';
+
+/** «lun, 14 dic» */
+const diaCorto = (iso: string) => new Intl.DateTimeFormat('es', { weekday: 'short', day: 'numeric', month: 'short', timeZone: ZONA }).format(new Date(iso)).replace(/\./g, '');
 
 const COLUMNAS: Columnas<Salida> = {
   programa: { valor: (s) => s.programas.map((p) => p.nombre).join(', ') },
@@ -70,39 +74,57 @@ export default function ListaSalidas() {
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>No.</TableHead>
-                <CabeceraOrden id="programa" col={col} dir={dir} onOrden={alternar}>Facultad / Programa(s)</CabeceraOrden>
-                <CabeceraOrden id="asignatura" col={col} dir={dir} onOrden={alternar}>Asignatura(s)</CabeceraOrden>
-                <CabeceraOrden id="ciudad" col={col} dir={dir} onOrden={alternar}>Ciudad(es)</CabeceraOrden>
+                <CabeceraOrden id="programa" col={col} dir={dir} onOrden={alternar}>Práctica</CabeceraOrden>
+                <CabeceraOrden id="ciudad" col={col} dir={dir} onOrden={alternar}>Destino</CabeceraOrden>
+                <CabeceraOrden id="fecha" fecha col={col} dir={dir} onOrden={alternar}>Fecha</CabeceraOrden>
                 <CabeceraOrden id="estudiantes" col={col} dir={dir} onOrden={alternar} className="text-right">Estudiantes</CabeceraOrden>
-                <CabeceraOrden id="fecha" fecha col={col} dir={dir} onOrden={alternar}>Fechas</CabeceraOrden>
                 <TableHead>Transporte</TableHead>
                 <CabeceraOrden id="estado" col={col} dir={dir} onOrden={alternar}>Estado</CabeceraOrden>
               </TableRow>
             </TableHeader>
             <TableBody>
-              {isLoading && <FilasCargando columnas={8} />}
-              {data.map((s, i) => (
-                <TableRow key={s.id} className="cursor-pointer" onClick={() => navegar(`/salidas/${s.id}`)}>
-                  <TableCell className="tabular-nums">{i + 1}</TableCell>
-                  <TableCell>
-                    <Link to={`/salidas/${s.id}`} className="font-medium hover:underline" onClick={(e) => e.stopPropagation()}>
-                      {[...new Set(s.programas.map((p) => p.facultadSigla ?? p.facultadNombre))].join(', ')}
-                    </Link>
-                    <div className="text-xs text-muted-foreground">{s.programas.map((p) => p.nombre).join(', ')}</div>
-                  </TableCell>
-                  <TableCell>{s.asignaturas.map((a) => a.nombre).join(', ')}</TableCell>
-                  <TableCell>{s.ciudades.map((c) => c.nombre).join(', ')}</TableCell>
-                  <TableCell className="text-right tabular-nums">{s.numEstudiantes}</TableCell>
-                  <TableCell>{resumenFechas(s)}</TableCell>
-                  <TableCell>
-                    {!s.requiereTransporteInstitucional ? '—' : s.tipoTransporte === 'propio' ? 'Propio' : s.tipoTransporte === 'externo' ? 'Externo' : 'Sin asignar'}
-                    {s.requiereConductorAdicional && <Badge variant="warning" className="ml-1">2 conductores</Badge>}
-                  </TableCell>
-                  <TableCell><EstadoChip estado={s.estado} /></TableCell>
-                </TableRow>
-              ))}
-              {!isLoading && data.length === 0 && <TableRow><TableCell colSpan={8} className="py-8 text-center text-muted-foreground">No hay salidas con esos filtros.</TableCell></TableRow>}
+              {isLoading && <FilasCargando columnas={6} />}
+              {data.map((s) => {
+                const f = s.fechas[0];
+                const vehiculos = [...new Set(s.asignaciones.map((a) => a.vehiculoNombre))];
+                return (
+                  <TableRow key={s.id} className="cursor-pointer" onClick={() => navegar(`/salidas/${s.id}`)}>
+                    <TableCell className="max-w-[22rem]">
+                      <Link to={`/salidas/${s.id}`} className="font-semibold hover:underline" onClick={(e) => e.stopPropagation()}>
+                        {s.programas.map((p) => p.nombre).join(', ')}
+                      </Link>
+                      <div className="truncate text-xs text-muted-foreground">
+                        {[...new Set(s.programas.map((p) => p.facultadSigla ?? p.facultadNombre))].join(', ')}
+                        {s.asignaturas.length > 0 && ` · ${s.asignaturas.map((a) => a.nombre).join(', ')}`}
+                      </div>
+                    </TableCell>
+                    <TableCell>{s.ciudades.map((c) => c.nombre).join(', ')}</TableCell>
+                    <TableCell className="whitespace-nowrap">
+                      {f && <>
+                        <div className="font-medium">{diaCorto(f.fechaHoraSalida)}</div>
+                        <div className="text-xs text-muted-foreground">
+                          {fmtHora(f.fechaHoraSalida)}{s.fechas.length > 1 && ` · +${s.fechas.length - 1} ${s.fechas.length === 2 ? 'fecha' : 'fechas'}`}
+                        </div>
+                      </>}
+                    </TableCell>
+                    <TableCell className="text-right tabular-nums">{s.numEstudiantes}</TableCell>
+                    <TableCell>
+                      {!s.requiereTransporteInstitucional ? <span className="text-muted-foreground">—</span> : (
+                        <span className="inline-flex items-center gap-1.5">
+                          <Bus className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+                          <span>
+                            {s.tipoTransporte === 'propio' ? 'Propio' : s.tipoTransporte === 'externo' ? 'Externo' : 'Por definir'}
+                            {vehiculos.length > 0 && <span className="block text-xs text-muted-foreground">{vehiculos.join(', ')}</span>}
+                          </span>
+                        </span>
+                      )}
+                      {s.requiereConductorAdicional && <Badge variant="warning" className="ml-1.5">2 conductores</Badge>}
+                    </TableCell>
+                    <TableCell><EstadoChip estado={s.estado} /></TableCell>
+                  </TableRow>
+                );
+              })}
+              {!isLoading && data.length === 0 && <TableRow><TableCell colSpan={6} className="py-8 text-center text-muted-foreground">No hay salidas con esos filtros.</TableCell></TableRow>}
             </TableBody>
           </Table>
         </div>

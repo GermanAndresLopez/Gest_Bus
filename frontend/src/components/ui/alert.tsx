@@ -4,16 +4,16 @@ import { cva, type VariantProps } from "class-variance-authority"
 import { cn } from "@/lib/utils"
 
 const alertVariants = cva(
-  "relative w-full rounded-lg border px-4 py-3 text-sm [&>svg+div]:translate-y-[-3px] [&>svg]:absolute [&>svg]:left-4 [&>svg]:top-4 [&>svg]:text-foreground [&>svg~*]:pl-7",
+  // Compacta y sin borde: fondo teñido, ícono de color y texto normal (se lee mejor que texto de color sobre color).
+  "relative w-full rounded-xl px-3.5 py-2.5 text-sm leading-5 [&>svg]:absolute [&>svg]:left-3.5 [&>svg]:top-3 [&>svg]:size-4 [&>svg~*]:pl-6",
   {
     variants: {
       variant: {
-        default: "bg-background text-foreground",
-        destructive:
-          "border-destructive/40 bg-destructive/5 text-destructive [&>svg]:text-destructive",
-        info: "border-info/40 bg-info/5 [&>svg]:text-info",
-        success: "border-success/40 bg-success/5 [&>svg]:text-success",
-        warning: "border-warning/50 bg-warning/10 [&>svg]:text-warning",
+        default: "bg-muted/60 text-foreground [&>svg]:text-muted-foreground",
+        destructive: "bg-destructive/10 text-foreground [&>svg]:text-destructive",
+        info: "bg-info/10 text-foreground [&>svg]:text-info",
+        success: "bg-success/10 text-foreground [&>svg]:text-success",
+        warning: "bg-warning/10 text-foreground [&>svg]:text-warning",
       },
     },
     defaultVariants: {
@@ -42,7 +42,7 @@ const AlertTitle = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <h5
     ref={ref}
-    className={cn("mb-1 font-medium leading-none tracking-tight", className)}
+    className={cn("mb-0.5 font-semibold leading-5", className)}
     {...props}
   />
 ))
@@ -54,7 +54,7 @@ const AlertDescription = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <div
     ref={ref}
-    className={cn("text-sm [&_p]:leading-relaxed", className)}
+    className={cn("text-sm leading-5 [&_p]:leading-5", className)}
     {...props}
   />
 ))

@@ -1,24 +1,20 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { AlertCircle, AlertTriangle, ArrowLeft } from 'lucide-react';
+import { AlertCircle, ArrowLeft, ChevronDown } from 'lucide-react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { repos } from '../../data';
 import { mensajeDeError } from '../../data/errores';
 import type { Salida, TipoSolicitud, TipoTransporte, Tutoria } from '../../dominio/tipos';
 import { fmtFechaHora } from '../../dominio/fechas';
-import { ETIQUETA_TRANSPORTE } from '../../dominio/utilidades';
 import { useVehiculos } from '../../hooks/useCatalogos';
 import { useAvisos } from '../../componentes/Avisos';
 import AlertasPanel from '../../componentes/AlertasPanel';
-import { Campo } from '../../componentes/Campo';
+import AsignacionTransporte, { analizarFlota, motivoBloqueo } from '../../componentes/AsignacionTransporte';
 import { Cargando, DialogoConfirmar, EncabezadoPagina, Seccion } from '../../componentes/Comunes';
-import { OpcionCaja } from '../../componentes/OpcionCaja';
 import ResumenSalida from '../../componentes/ResumenSalida';
 import ResumenTutoria from '../../componentes/ResumenTutoria';
-import { SelectSimple } from '../../componentes/SelectSimple';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
-import { Checkbox } from '@/components/ui/checkbox';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Textarea } from '@/components/ui/textarea';
 
@@ -46,6 +42,16 @@ export default function DetalleAprobacion() {
   const tutoria = !esSalida ? (solicitudQ.data as Tutoria | undefined) : undefined;
   const detalle = detalleQ.data;
 
+  // Ocupación real de la flota en TODAS las fechas de la salida (los buses ocupados quedan bloqueados).
+  const personasSalida = salida ? salida.numEstudiantes + salida.numDocentes : 0;
+  const dispQ = useQuery({
+    queryKey: ['disponibilidad-aprobacion', id, salida?.fechas.map((f) => `${f.fechaHoraSalida}|${f.fechaHoraRegreso}`).join(',')],
+    queryFn: () => repos.flota.disponibilidad(salida!.fechas.map((f) => ({ desde: f.fechaHoraSalida, hasta: f.fechaHoraRegreso })), personasSalida),
+    enabled: !!salida && salida.requiereTransporteInstitucional && salida.fechas.length > 0,
+    staleTime: 0,
+  });
+  const analisis = analizarFlota(vehiculos, dispQ.data, personasSalida);
+
   // Precarga la sugerencia del servidor (menor número de vehículos, capacidad más ajustada).
   useEffect(() => {
     if (!detalle || !salida) return;
@@ -55,6 +61,12 @@ export default function DetalleAprobacion() {
         : detalle.vehiculosSugeridos.length ? 'propio' : detalle.transporteExternoDisponible ? 'externo' : 'ninguno',
     );
   }, [detalle, salida?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Si al cargar la ocupación algún bus preseleccionado resulta ocupado, se quita solo (y se deja de sugerirlo).
+  useEffect(() => {
+    if (!dispQ.data) return;
+    setElegidos((l) => { const libres = l.filter((x) => !analisis.ocupados.has(x)); return libres.length === l.length ? l : libres; });
+  }, [dispQ.data]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const refrescar = () => {
     for (const k of ['salidas', 'tutorias', 'salida', 'tutoria', 'aprobacion', 'flota', 'ocupacion']) void qc.invalidateQueries({ queryKey: [k] });
@@ -89,10 +101,8 @@ export default function DetalleAprobacion() {
     );
   }
 
-  const personas = salida ? salida.numEstudiantes + salida.numDocentes : 0;
-  const capacidadElegida = vehiculos.filter((v) => elegidos.includes(v.id)).reduce((a, v) => a + v.capacidadUtil, 0);
-  const faltaCapacidad = !!salida && salida.requiereTransporteInstitucional && tipoTransporte === 'propio' && capacidadElegida < personas;
-  const sinVehiculos = !!salida && salida.requiereTransporteInstitucional && tipoTransporte === 'propio' && elegidos.length === 0;
+  const bloqueo = salida ? motivoBloqueo(analisis, tipoTransporte, elegidos, salida.requiereTransporteInstitucional, detalle.transporteExternoDisponible) : null;
+  const esperandoFlota = !!salida && salida.requiereTransporteInstitucional && tipoTransporte === 'propio' && dispQ.isLoading;
   const ocupado = aprobar.isPending || rechazar.isPending || devolver.isPending;
 
   return (
@@ -102,13 +112,32 @@ export default function DetalleAprobacion() {
         subtitulo={`Registrada el ${fmtFechaHora(detalle.registradaEl)}`}
         acciones={<Button variant="ghost" onClick={() => navegar('/aprobaciones')}><ArrowLeft />Volver a la bandeja</Button>}
       />
-      <div className="grid gap-6">
+      <div className="grid gap-4">
         {errorServidor && <Alert variant="destructive"><AlertCircle className="h-4 w-4" /><AlertDescription>{errorServidor}</AlertDescription></Alert>}
-        <AlertasPanel alertas={detalle.alertas} />
-        {salida ? <ResumenSalida s={salida} /> : <ResumenTutoria t={tutoria!} />}
+
+        {/* Dos columnas: la solicitud y el transporte (izquierda); avisos y decisión (derecha). */}
+        <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_24rem]">
+        <div className="grid gap-4">
+        {salida ? <ResumenSalida s={salida} compacto /> : <ResumenTutoria t={tutoria!} />}
+
+        {salida && salida.requiereTransporteInstitucional && (
+          <AsignacionTransporte
+            analisis={analisis} cargando={dispQ.isLoading} tipo={tipoTransporte} onTipo={setTipoTransporte}
+            elegidos={elegidos} onElegidos={setElegidos} sugeridos={detalle.vehiculosSugeridos}
+            externoDisponible={detalle.transporteExternoDisponible} requiereConductorAdicional={detalle.requiereConductorAdicional} bloqueo={bloqueo}
+          />
+        )}
 
         {salida && detalle.competidores.length > 0 && (
-          <Seccion titulo="Solicitudes que compiten por la flota" descripcion="Ordenadas por fecha de registro." contenidoClassName="p-0">
+          <details className="group rounded-2xl bg-card shadow-s1 [&_summary::-webkit-details-marker]:hidden">
+            <summary className="flex cursor-pointer list-none items-center justify-between gap-3 rounded-2xl px-5 py-4 transition-colors hover:bg-accent/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+              <span>
+                <span className="text-base font-semibold">Solicitudes que compiten por la flota</span>
+                <span className="ml-2 rounded-full bg-secondary px-2 py-0.5 text-xs font-medium tabular-nums">{detalle.competidores.length}</span>
+                <span className="block text-sm text-muted-foreground">Ordenadas por fecha de registro. Toque para ver el detalle.</span>
+              </span>
+              <ChevronDown className="size-5 shrink-0 text-muted-foreground transition-transform duration-300 group-open:rotate-180" aria-hidden />
+            </summary>
             <div className="border-t">
               <Table>
                 <TableHeader><TableRow><TableHead>Registrada</TableHead><TableHead>Programa(s)</TableHead><TableHead className="text-right">Personas</TableHead><TableHead>Fechas</TableHead></TableRow></TableHeader>
@@ -124,52 +153,29 @@ export default function DetalleAprobacion() {
                 </TableBody>
               </Table>
             </div>
-          </Seccion>
+          </details>
         )}
 
-        {salida && salida.requiereTransporteInstitucional && (
-          <Seccion titulo="Asignación de transporte">
-            <Campo label="Tipo de transporte" className="mb-4 max-w-sm">
-              <SelectSimple value={tipoTransporte} onChange={(x) => setTipoTransporte(x as TipoTransporte)} opciones={[
-                { value: 'propio', label: ETIQUETA_TRANSPORTE.propio },
-                { value: 'externo', label: `${ETIQUETA_TRANSPORTE.externo}${detalle.transporteExternoDisponible ? '' : ' — sin contrato activo'}` },
-                { value: 'ninguno', label: 'Sin transporte asignado' },
-              ]} />
-            </Campo>
-            {tipoTransporte === 'propio' && (
-              <div className="grid gap-3">
-                <p className="rounded-lg bg-muted/50 px-3 py-2.5 text-sm">
-                  Sugerencia del sistema: <strong>{detalle.vehiculosSugeridos.length
-                    ? detalle.vehiculosSugeridos.map((vid) => vehiculos.find((v) => v.id === vid)?.nombre ?? vid).join(' + ')
-                    : 'ninguna combinación disponible'}</strong>.
-                  {' '}Seleccionado: <strong>{capacidadElegida}</strong> plazas útiles para <strong>{personas}</strong> personas.
-                </p>
-                <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-                  {vehiculos.filter((v) => v.activo).map((v) => (
-                    <OpcionCaja key={v.id} htmlFor={`veh-${v.id}`}>
-                      <Checkbox id={`veh-${v.id}`} className="mt-0.5" checked={elegidos.includes(v.id)}
-                        onCheckedChange={(c) => setElegidos((l) => (c === true ? [...l, v.id] : l.filter((x) => x !== v.id)))} />
-                      <span><span className="font-medium">{v.nombre}</span><span className="block text-muted-foreground">{v.placa} · {v.capacidadUtil} plazas útiles</span></span>
-                    </OpcionCaja>
-                  ))}
-                </div>
-                {(faltaCapacidad || sinVehiculos) && <Alert variant="warning"><AlertTriangle className="h-4 w-4" /><AlertDescription>La capacidad seleccionada no alcanza para todas las personas.</AlertDescription></Alert>}
-              </div>
-            )}
-            {detalle.requiereConductorAdicional && <Alert variant="warning" className="mt-3"><AlertTriangle className="h-4 w-4" /><AlertDescription>Esta salida requiere conductor adicional.</AlertDescription></Alert>}
-          </Seccion>
-        )}
+        </div>
 
-        <Seccion titulo="Decisión" descripcion="El comentario es opcional al aprobar y obligatorio al rechazar o devolver.">
-          <Textarea id="comentario-aprobacion" aria-label="Comentario de la decisión" rows={2} value={comentario} onChange={(e) => setComentario(e.target.value)} />
+        <div className="grid gap-4">
+        <AlertasPanel alertas={detalle.alertas} />
+
+        {/* Decisión: lo último que se hace. Un solo botón relleno (Aprobar); lo demás, jerarquía menor. */}
+        <Seccion titulo="Decisión" descripcion="Comentario opcional; obligatorio al rechazar o devolver.">
+          <Textarea id="comentario-aprobacion" aria-label="Comentario de la decisión" placeholder="Comentario para el jefe de departamento" rows={2} value={comentario} onChange={(e) => setComentario(e.target.value)} />
+          <div className="mt-3 grid gap-2">
+            <Button size="lg" className="w-full" disabled={ocupado || !!bloqueo || esperandoFlota} onClick={() => aprobar.mutate()}>
+              {aprobar.isPending ? 'Aprobando…' : 'Aprobar'}
+            </Button>
+            <div className="grid grid-cols-2 gap-2">
+              <Button variant="outline" disabled={ocupado} onClick={() => setAccion('devolver')}>Devolver</Button>
+              <Button variant="ghost" className="text-destructive hover:bg-destructive/10 hover:text-destructive" disabled={ocupado} onClick={() => setAccion('rechazar')}>Rechazar</Button>
+            </div>
+          </div>
+          {bloqueo && <p className="mt-2 text-center text-xs text-muted-foreground">Aprobar se activa cuando se resuelva el aviso de transporte.</p>}
         </Seccion>
-
-        <div className="sticky bottom-0 z-10 -mx-4 flex flex-wrap items-center justify-end gap-2 border-t bg-background/90 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur max-md:bottom-[calc(3.25rem+env(safe-area-inset-bottom))] md:static md:mx-0 md:border-0 md:bg-transparent md:p-0 md:backdrop-blur-none">
-          <Button variant="ghost" className="mr-auto text-destructive hover:text-destructive" disabled={ocupado} onClick={() => setAccion('rechazar')}>Rechazar</Button>
-          <Button variant="outline" disabled={ocupado} onClick={() => setAccion('devolver')}>Devolver para corrección</Button>
-          <Button size="lg" disabled={ocupado || faltaCapacidad || sinVehiculos} onClick={() => aprobar.mutate()}>
-            {aprobar.isPending ? 'Aprobando…' : 'Aprobar'}
-          </Button>
+        </div>
         </div>
       </div>
 

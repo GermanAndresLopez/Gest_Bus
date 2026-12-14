@@ -44,7 +44,7 @@ export default function DetalleSalida() {
     <>
       <EncabezadoPagina
         titulo="Salida de práctica"
-        subtitulo={s.programas.map((p) => p.nombre).join(' · ')}
+        subtitulo="Todos los datos de la solicitud en un solo lugar."
         acciones={
           <>
             <Button variant="ghost" onClick={() => navegar(-1)}><ArrowLeft />Volver</Button>

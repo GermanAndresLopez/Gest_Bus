@@ -2,7 +2,7 @@ import { cn } from '@/lib/utils';
 import { PILDORA, PILDORA_ACTIVA } from '../lib/pildora';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
-export interface OpcionSimple { value: string; label: string }
+export interface OpcionSimple { value: string; label: string; disabled?: boolean }
 
 const VACIO = '__vacio__';
 
@@ -33,7 +33,7 @@ export function SelectSimple({ id, value, onChange, opciones, placeholder = 'Sel
       </SelectTrigger>
       <SelectContent>
         {vacio && <SelectItem value={VACIO}>{vacio}</SelectItem>}
-        {opciones.map((o) => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}
+        {opciones.map((o) => <SelectItem key={o.value} value={o.value} disabled={o.disabled}>{o.label}</SelectItem>)}
       </SelectContent>
     </Select>
   );
