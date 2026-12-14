@@ -65,7 +65,7 @@ export const flotaSupabase: FlotaRepo = {
       .lte('desde', hastaIso).gte('hasta', desdeIso).order('desde')) as any[];
     return filas.map((e): EventoOcupacion => ({
       id: `${e.origen}-${e.id}`, vehiculoId: e.vehiculo_id, vehiculoNombre: e.vehiculo_nombre, origen: e.origen,
-      descripcion: e.descripcion, desde: e.desde, finViaje: e.fin_viaje, hasta: e.hasta,
+      descripcion: e.descripcion, desde: e.desde, finViaje: e.fin_viaje, hasta: e.hasta, salidaId: e.salida_id ?? null, estudiantes: e.estudiantes ?? null,
     }));
   },
 

@@ -55,6 +55,10 @@ export interface ReservaSG {
 export interface EventoOcupacion {
   id: string; vehiculoId: string; vehiculoNombre: string; origen: 'salida' | 'reserva_sg' | 'bloqueo';
   descripcion: string; desde: string; finViaje: string; hasta: string;
+  /** Id de la salida (solo origen «salida»); el `id` del evento es el de la asignación del vehículo. */
+  salidaId?: string | null;
+  /** Estudiantes de la salida (solo origen «salida»). */
+  estudiantes?: number | null;
 }
 
 // ---------- Salidas ----------

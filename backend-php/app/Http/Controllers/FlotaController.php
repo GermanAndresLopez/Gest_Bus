@@ -126,12 +126,12 @@ class FlotaController extends Controller
         $hasta = Fechas::aDb((string) $r->query('hasta', '2100-01-01T00:00:00Z'));
         $filas = [];
         foreach (Db::select(
-            "SELECT a.id, a.vehiculo_id, v.nombre AS vehiculo_nombre, s.id AS salida_id, a.ocupado_desde AS desde, sf.fecha_hora_regreso AS fin_viaje, a.ocupado_hasta AS hasta
+            "SELECT a.id, a.vehiculo_id, v.nombre AS vehiculo_nombre, s.id AS salida_id, s.num_estudiantes AS estudiantes, a.ocupado_desde AS desde, sf.fecha_hora_regreso AS fin_viaje, a.ocupado_hasta AS hasta
                FROM asignacion_vehiculo a JOIN vehiculo v ON v.id = a.vehiculo_id JOIN salida_fecha sf ON sf.id = a.salida_fecha_id JOIN salida s ON s.id = sf.salida_id
               WHERE a.ocupado_desde <= ? AND a.ocupado_hasta >= ?",
             [$hasta, $desde],
         ) as $f) {
-            $filas[] = ['id' => $f['id'], 'vehiculo_id' => $f['vehiculo_id'], 'vehiculo_nombre' => $f['vehiculo_nombre'], 'origen' => 'salida',
+            $filas[] = ['id' => $f['id'], 'vehiculo_id' => $f['vehiculo_id'], 'vehiculo_nombre' => $f['vehiculo_nombre'], 'origen' => 'salida', 'salida_id' => $f['salida_id'], 'estudiantes' => $f['estudiantes'],
                 'descripcion' => $this->disp->descripcionSalida($f['salida_id']), 'desde' => $f['desde'], 'fin_viaje' => $f['fin_viaje'], 'hasta' => $f['hasta']];
         }
         foreach (Db::select(
