@@ -27,7 +27,7 @@ export default function BarraLateral() {
                 <img src={RUTA_LOGO} alt="" className="h-8 w-8 shrink-0 object-contain" />
                 <div className="grid flex-1 text-left leading-tight">
                   <span className="truncate text-sm font-semibold">UPCGEST</span>
-                  <span className="truncate text-xs text-muted-foreground">Vicerrectoría Académica</span>
+                  <span className="truncate text-xs text-muted-foreground">Universidad Popular del Cesar</span>
                 </div>
               </Link>
             </SidebarMenuButton>
