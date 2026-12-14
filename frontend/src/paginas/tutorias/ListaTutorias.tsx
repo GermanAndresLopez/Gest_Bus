@@ -5,7 +5,7 @@ import { Plus } from 'lucide-react';
 import { repos } from '../../data';
 import { useAuth } from '../../auth/AuthContext';
 import type { FiltrosSolicitudes } from '../../dominio/tipos';
-import { fmtDias, fmtFecha } from '../../dominio/fechas';
+import { fmtDias, fmtFecha, ZONA } from '../../dominio/fechas';
 import { usePeriodoActivo } from '../../hooks/useCatalogos';
 import { mensajeDeError } from '../../data/errores';
 import { Alert, AlertDescription } from '@/components/ui/alert';
@@ -20,11 +20,15 @@ import CabeceraOrden from '../../componentes/CabeceraOrden';
 import { ms, useOrden, type Columnas } from '../../lib/orden';
 import type { Tutoria } from '../../dominio/tipos';
 
+/** «lun, 14 dic» */
+const diaCorto = (iso: string) => new Intl.DateTimeFormat('es', { weekday: 'short', day: 'numeric', month: 'short', timeZone: ZONA }).format(new Date(iso)).replace(/\./g, '');
+
 const COLUMNAS: Columnas<Tutoria> = {
   docente: { valor: (t) => t.docenteNombre },
   programa: { valor: (t) => t.programaNombre },
   asignatura: { valor: (t) => t.asignaturaNombre },
   ciudad: { valor: (t) => t.ciudades.map((c) => c.nombre).join(', ') },
+  estudiantes: { valor: (t) => t.estudiantes.length },
   fecha: { valor: (t) => ms(t.fechaSalida), fecha: true },
   estado: { valor: (t) => t.estado },
 };
@@ -71,31 +75,31 @@ export default function ListaTutorias() {
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>No.</TableHead>
                 <CabeceraOrden id="docente" col={col} dir={dir} onOrden={alternar}>Docente</CabeceraOrden>
-                <CabeceraOrden id="programa" col={col} dir={dir} onOrden={alternar}>Programa</CabeceraOrden>
-                <CabeceraOrden id="asignatura" col={col} dir={dir} onOrden={alternar}>Asignatura</CabeceraOrden>
-                <CabeceraOrden id="ciudad" col={col} dir={dir} onOrden={alternar}>Ciudad(es)</CabeceraOrden>
+                <CabeceraOrden id="ciudad" col={col} dir={dir} onOrden={alternar}>Destino</CabeceraOrden>
                 <CabeceraOrden id="fecha" fecha col={col} dir={dir} onOrden={alternar}>Fechas</CabeceraOrden>
+                <CabeceraOrden id="estudiantes" col={col} dir={dir} onOrden={alternar} className="text-right">Estudiantes</CabeceraOrden>
                 <CabeceraOrden id="estado" col={col} dir={dir} onOrden={alternar}>Estado</CabeceraOrden>
               </TableRow>
             </TableHeader>
             <TableBody>
-              {isLoading && <FilasCargando columnas={7} />}
-              {data.map((t, i) => (
+              {isLoading && <FilasCargando columnas={5} />}
+              {data.map((t) => (
                 <TableRow key={t.id} className="cursor-pointer" onClick={() => navegar(`/tutorias/${t.id}`)}>
-                  <TableCell className="tabular-nums">{i + 1}</TableCell>
-                  <TableCell>
-                    <Link to={`/tutorias/${t.id}`} className="font-medium hover:underline" onClick={(e) => e.stopPropagation()}>{t.docenteNombre}</Link>
+                  <TableCell className="max-w-[22rem]">
+                    <Link to={`/tutorias/${t.id}`} className="font-semibold hover:underline" onClick={(e) => e.stopPropagation()}>{t.docenteNombre}</Link>
+                    <div className="truncate text-xs text-muted-foreground">{t.programaNombre} · {t.facultadSigla ?? t.facultadNombre} · {t.asignaturaNombre}</div>
                   </TableCell>
-                  <TableCell>{t.programaNombre}</TableCell>
-                  <TableCell>{t.asignaturaNombre}</TableCell>
                   <TableCell>{t.ciudades.map((c) => c.nombre).join(', ')}</TableCell>
-                  <TableCell>{fmtFecha(t.fechaSalida)} → {fmtFecha(t.fechaRegreso)} ({fmtDias(t.duracionDias)} días)</TableCell>
+                  <TableCell className="whitespace-nowrap">
+                    <div className="font-medium">{diaCorto(t.fechaSalida)}{t.fechaSalida.slice(0, 10) !== t.fechaRegreso.slice(0, 10) && ` → ${diaCorto(t.fechaRegreso)}`}</div>
+                    <div className="text-xs text-muted-foreground">{fmtDias(t.duracionDias)} {t.duracionDias === 1 ? 'día' : 'días'}</div>
+                  </TableCell>
+                  <TableCell className="text-right tabular-nums">{t.estudiantes.length}</TableCell>
                   <TableCell><EstadoChip estado={t.estado} /></TableCell>
                 </TableRow>
               ))}
-              {!isLoading && data.length === 0 && <TableRow><TableCell colSpan={7} className="py-8 text-center text-muted-foreground">No hay tutorías con esos filtros.</TableCell></TableRow>}
+              {!isLoading && data.length === 0 && <TableRow><TableCell colSpan={5} className="py-8 text-center text-muted-foreground">No hay tutorías con esos filtros.</TableCell></TableRow>}
             </TableBody>
           </Table>
         </div>

@@ -118,7 +118,7 @@ export default function DetalleAprobacion() {
         {/* Dos columnas: la solicitud y el transporte (izquierda); avisos y decisión (derecha). */}
         <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_24rem]">
         <div className="grid gap-4">
-        {salida ? <ResumenSalida s={salida} compacto /> : <ResumenTutoria t={tutoria!} />}
+        {salida ? <ResumenSalida s={salida} compacto /> : <ResumenTutoria t={tutoria!} compacto />}
 
         {salida && salida.requiereTransporteInstitucional && (
           <AsignacionTransporte

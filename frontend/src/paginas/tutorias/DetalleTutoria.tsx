@@ -40,7 +40,7 @@ export default function DetalleTutoria() {
   return (
     <>
       <EncabezadoPagina
-        titulo="Tutoría o supervisión" subtitulo={`${t.programaNombre} · ${t.docenteNombre}`}
+        titulo="Tutoría o supervisión" subtitulo="Todos los datos de la solicitud en un solo lugar."
         acciones={
           <>
             <Button variant="ghost" onClick={() => navegar(-1)}><ArrowLeft />Volver</Button>

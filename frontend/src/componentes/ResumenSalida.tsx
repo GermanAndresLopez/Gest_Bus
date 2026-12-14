@@ -14,16 +14,16 @@ export function resumenFechas(s: Pick<Salida, 'fechas'>): string {
   return s.fechas.length > 1 ? `${primera} (+${s.fechas.length - 1} fechas)` : primera;
 }
 
-const unicos = (xs: (string | null | undefined)[]) => [...new Set(xs.filter(Boolean) as string[])];
+export const unicos = (xs: (string | null | undefined)[]) => [...new Set(xs.filter(Boolean) as string[])];
 const MAYUS = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
 /** «lunes 14 de diciembre» */
-const diaLargo = (iso: string) => MAYUS(new Intl.DateTimeFormat('es', { weekday: 'long', day: 'numeric', month: 'long', timeZone: ZONA }).format(new Date(iso)));
+export const diaLargo = (iso: string) => MAYUS(new Intl.DateTimeFormat('es', { weekday: 'long', day: 'numeric', month: 'long', timeZone: ZONA }).format(new Date(iso)));
 /** «lun 9 mar» */
-const diaCorta = (iso: string) => new Intl.DateTimeFormat('es', { weekday: 'short', day: 'numeric', month: 'short', timeZone: ZONA }).format(new Date(iso)).replace(/\./g, '');
+export const diaCorta = (iso: string) => new Intl.DateTimeFormat('es', { weekday: 'short', day: 'numeric', month: 'short', timeZone: ZONA }).format(new Date(iso)).replace(/\./g, '');
 const mismoDia = (a: string, b: string) => formatInTimeZone(a, ZONA, 'yyyy-MM-dd') === formatInTimeZone(b, ZONA, 'yyyy-MM-dd');
 
 /** Dato clave de la salida: ícono, valor grande y una línea de apoyo. */
-function Clave({ icono: Icono, etiqueta, valor, apoyo }: { icono: LucideIcon; etiqueta: string; valor: ReactNode; apoyo?: ReactNode }) {
+export function Clave({ icono: Icono, etiqueta, valor, apoyo }: { icono: LucideIcon; etiqueta: string; valor: ReactNode; apoyo?: ReactNode }) {
   return (
     <div className="flex gap-3 rounded-xl bg-muted/50 p-3">
       <span aria-hidden className="grid size-9 shrink-0 place-items-center rounded-full bg-primary/10 text-primary"><Icono className="size-[18px]" /></span>
@@ -36,7 +36,7 @@ function Clave({ icono: Icono, etiqueta, valor, apoyo }: { icono: LucideIcon; et
   );
 }
 
-function Lista({ titulo, items }: { titulo: string; items: string[] }) {
+export function Lista({ titulo, items }: { titulo: string; items: string[] }) {
   return (
     <div className="grid content-start gap-1">
       <h3 className="text-xs font-medium text-muted-foreground">{titulo}</h3>
