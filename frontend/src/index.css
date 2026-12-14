@@ -45,6 +45,9 @@
     --sidebar-ring: 207 80% 38%;
     /* Curva de salida fuerte: respuesta inmediata y asentamiento suave. */
     --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+    --ease-sheet: cubic-bezier(0.32, 0.72, 0, 1);   /* HIG (skill): hojas y transiciones */
+    --dur-base: 0.35s;
+    --dur-fast: 0.15s;
     /* Profundidad: sombras en capas, suaves (sutil premium). */
     --sombra-1: 0 1px 2px hsl(240 10% 4% / 0.05), 0 1px 1px hsl(240 10% 4% / 0.03);
     --sombra-2: 0 1px 2px hsl(240 10% 4% / 0.04), 0 4px 12px -2px hsl(240 10% 4% / 0.08), 0 12px 24px -8px hsl(240 10% 4% / 0.06);
@@ -150,7 +153,10 @@
   body[data-scroll-locked] { padding-right: 0 !important; margin-right: 0 !important; }
 
   * { @apply border-border; }
-  html { -webkit-text-size-adjust: 100%; scrollbar-gutter: stable; }  /* la barra de scroll no mueve el contenido al cambiar de vista */
+  html { -webkit-text-size-adjust: 100%; scrollbar-gutter: stable; }
+  /* (scrollbar-gutter: la barra de scroll no mueve el contenido al cambiar de vista) */
+  /* Nada que flote o se anime puede abrir una barra horizontal. */
+  body { overflow-x: clip; }
   body {
     @apply bg-background font-sans text-foreground antialiased;
     -webkit-tap-highlight-color: transparent;   /* sin destello gris al tocar; el feedback lo da :active */
@@ -173,6 +179,31 @@
 
 /* Movimiento sutil: entrada con desplazamiento corto + desvanecido, escalonada. Solo transform/opacity. */
 @keyframes aparecer { from { opacity: 0; } to { opacity: 1; } }
+@keyframes entrar { from { opacity: 0; transform: scale(0.985); } }
+@keyframes entrar-escala { from { opacity: 0; transform: scale(0.97); } }
+@keyframes crecer { from { transform: scaleY(0); } }
+@keyframes dibujar { from { stroke-dashoffset: 1; } }
+@keyframes barrer { from { stroke-dasharray: 0 100; } }
+@keyframes imagen-entra { from { opacity: 0; transform: scale(1.06); } }
+@keyframes sacudir { 15% { transform: translateX(-7px); } 35% { transform: translateX(6px); } 55% { transform: translateX(-4px); } 75% { transform: translateX(3px); } }
+@keyframes girar-entrar { from { opacity: 0; transform: rotate(-70deg) scale(0.5); } }
+
+/* Entrada de página y de tarjetas (solo opacity/transform). Con «reducir movimiento» las reglas de arriba las dejan sin duración. */
+.pagina-entra { transform-origin: top center; animation: entrar var(--dur-base) var(--ease-sheet) both; }
+.escalonado > * { transform-origin: top center; animation: entrar var(--dur-base) var(--ease-sheet) both; }
+.escalonado > *:nth-child(2) { animation-delay: 50ms; }
+.escalonado > *:nth-child(3) { animation-delay: 100ms; }
+.escalonado > *:nth-child(4) { animation-delay: 150ms; }
+.escalonado > *:nth-child(5) { animation-delay: 200ms; }
+.escalonado > *:nth-child(n+6) { animation-delay: 250ms; }
+.vista-entra { animation: entrar-escala 0.22s var(--ease-sheet) both; }
+.imagen-entra { animation: imagen-entra 1.1s var(--ease-sheet) both; }
+.sacude { animation: sacudir 0.45s var(--ease-sheet); }
+.icono-gira { animation: girar-entrar var(--dur-base) var(--ease-sheet) both; }
+.columna-crece { transform-origin: bottom; animation: crecer 0.6s var(--ease-sheet) both; }
+.linea-dibuja { stroke-dasharray: 1; animation: dibujar 0.9s var(--ease-sheet) both; }
+.punto-aparece { animation: aparecer 0.3s ease-out 0.55s both; }
+.tramo-barre { animation: barrer 0.8s var(--ease-sheet) both; }
 
 /* FullCalendar dentro de una tarjeta. */
 .fc { --fc-border-color: hsl(var(--border)); --fc-button-bg-color: hsl(var(--primary)); --fc-button-border-color: hsl(var(--primary));

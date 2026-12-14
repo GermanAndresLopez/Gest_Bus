@@ -105,7 +105,7 @@ export default function Configuracion() {
   return (
     <>
       <EncabezadoPagina titulo="Configuración" subtitulo="Se guarda en este dispositivo y se aplica al instante." />
-      <div className="grid gap-5 lg:grid-cols-12">
+      <div className="escalonado grid gap-5 lg:grid-cols-12">
         {/* Perfil */}
         <Card className={cn(TARJETA, 'p-3 lg:col-span-4')}>
           <div className="relative h-28 overflow-hidden rounded-2xl bg-primary" aria-hidden>

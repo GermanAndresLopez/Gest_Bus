@@ -184,7 +184,7 @@ export default function PaginaEstadisticas() {
           <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">{[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-32 rounded-2xl" />)}</div>
         ) : (
           <>
-            <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
+            <div className="escalonado grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
               <Indicador periodos={datos} texto="Salidas aprobadas" icono={CalendarCheck} valores={datos.map((d) => d.aprobadas)} />
               <Indicador periodos={datos} texto="Estudiantes" icono={Users} valores={datos.map((d) => d.estudiantes)} />
               <Indicador periodos={datos} texto="Tutorías aprobadas" icono={GraduationCap} valores={datos.map((d) => d.tutoriasAprobadas)} />

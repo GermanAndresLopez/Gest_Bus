@@ -5,6 +5,7 @@ import * as ToggleGroupPrimitive from "@radix-ui/react-toggle-group"
 import { type VariantProps } from "class-variance-authority"
 
 import { cn } from "@/lib/utils"
+import { useIndicador } from "@/lib/useIndicador"
 import { toggleVariants } from "@/components/ui/toggle"
 
 const ToggleGroupContext = React.createContext<
@@ -18,20 +19,27 @@ const ToggleGroup = React.forwardRef<
   React.ElementRef<typeof ToggleGroupPrimitive.Root>,
   React.ComponentPropsWithoutRef<typeof ToggleGroupPrimitive.Root> &
     VariantProps<typeof toggleVariants>
->(({ className, variant, size, children, ...props }, ref) => (
-  <ToggleGroupPrimitive.Root
-    ref={ref}
-    className={cn(
-      variant === "tile" ? "flex items-center justify-center gap-2" : "inline-flex items-center gap-0.5 rounded-full bg-secondary p-1",
-      className
-    )}
-    {...props}
-  >
-    <ToggleGroupContext.Provider value={{ variant, size }}>
-      {children}
-    </ToggleGroupContext.Provider>
-  </ToggleGroupPrimitive.Root>
-))
+>(({ className, variant, size, children, ...props }, ref) => {
+  const interno = React.useRef<HTMLDivElement>(null)
+  React.useImperativeHandle(ref, () => interno.current as HTMLDivElement)
+  const segmentado = variant !== "tile"
+  const { pos, animar } = useIndicador(interno, '[data-state="on"]')
+  return (
+    <ToggleGroupPrimitive.Root
+      ref={interno}
+      className={cn(
+        segmentado ? "relative inline-flex items-center gap-0.5 rounded-full bg-secondary p-1" : "flex items-center justify-center gap-2",
+        className
+      )}
+      {...props}
+    >
+      {segmentado && pos && <span aria-hidden className={cn("pointer-events-none absolute inset-y-1 rounded-full bg-[hsl(var(--segmento-activo))] shadow-s1", animar && "transition-[left,width] duration-300 ease-[var(--ease-sheet)]")} style={{ left: pos.left, width: pos.width }} />}
+      <ToggleGroupContext.Provider value={{ variant, size }}>
+        {children}
+      </ToggleGroupContext.Provider>
+    </ToggleGroupPrimitive.Root>
+  )
+})
 
 ToggleGroup.displayName = ToggleGroupPrimitive.Root.displayName
 

@@ -56,8 +56,8 @@ export function Lineas({ etiquetas, series, unidad }: { etiquetas: string[]; ser
           const pts = s.valores.map((v, i) => [x(i), y(v)] as [number, number]);
           return (
             <g key={s.nombre}>
-              <path d={curva(pts)} fill="none" strokeWidth={2.5} strokeLinecap="round" className={colorSerie(j, series.length).stroke} />
-              {pts.map(([px, py], i) => <circle key={i} cx={px} cy={py} r={hover === i ? 6 : 4} strokeWidth={2} className={cn('stroke-card transition-[r] duration-150', colorSerie(j, series.length).fill)} />)}
+              <path key={s.valores.join()} d={curva(pts)} pathLength={1} fill="none" strokeWidth={2.5} strokeLinecap="round" className={cn('linea-dibuja', colorSerie(j, series.length).stroke)} />
+              {pts.map(([px, py], i) => <circle key={`${i}-${s.valores[i]}`} cx={px} cy={py} r={hover === i ? 6 : 4} strokeWidth={2} className={cn('punto-aparece stroke-card transition-[r] duration-150', colorSerie(j, series.length).fill)} />)}
             </g>
           );
         })}
@@ -66,7 +66,7 @@ export function Lineas({ etiquetas, series, unidad }: { etiquetas: string[]; ser
         ))}
       </svg>
       {hover !== null && (
-        <div role="status" className="pointer-events-none absolute top-1 z-10 min-w-36 -translate-x-1/2 rounded-xl border bg-popover px-3 py-2 text-xs shadow-s2" style={{ left: `${Math.min(Math.max(izq, 14), 86)}%` }}>
+        <div role="status" className="pointer-events-none absolute top-1 z-10 min-w-36 -translate-x-1/2 animate-in fade-in-0 rounded-xl border bg-popover px-3 py-2 text-xs shadow-s2 duration-150" style={{ left: `${Math.min(Math.max(izq, 14), 86)}%` }}>
           <div className="mb-1 font-semibold capitalize">{etiquetas[hover]}</div>
           {series.map((s, j) => (
             <div key={s.nombre} className="flex items-center justify-between gap-4">
@@ -93,7 +93,7 @@ export function Columnas({ categorias, series, unidad, alto = 220 }: { categoria
                 <TooltipTrigger asChild>
                   <div className="flex h-full min-w-2 flex-1 flex-col items-center justify-end gap-1" tabIndex={0}>
                     <span className="text-[10px] font-semibold tabular-nums">{s.valores[i]}</span>
-                    <span className={cn('block min-h-0.5 w-full rounded-t-md', colorSerie(j, series.length).bg)} style={{ height: `${(s.valores[i] / max) * 82}%` }} />
+                    <span key={s.valores[i]} className={cn('columna-crece block min-h-0.5 w-full rounded-t-md', colorSerie(j, series.length).bg)} style={{ height: `${(s.valores[i] / max) * 82}%`, animationDelay: `${i * 45 + j * 30}ms` }} />
                   </div>
                 </TooltipTrigger>
                 <TooltipContent>{c} · {s.nombre}: {s.valores[i]} {unidad}</TooltipContent>
@@ -124,18 +124,18 @@ export function Dona({ porciones, centro, vacio }: { porciones: Porcion[]; centr
       <div className="relative size-40 shrink-0">
         <svg viewBox="0 0 36 36" className="size-full -rotate-90" role="img" aria-label={centro}>
           <circle cx="18" cy="18" r={R} fill="none" strokeWidth="4.5" className="stroke-muted" />
-          {porciones.filter((p) => p.valor > 0).map((p) => {
+          {porciones.filter((p) => p.valor > 0).map((p, idx) => {
             const largo = (p.valor / total) * 100;
             const dibujo = Math.max(largo - 1, 0.6);
             const el = (
-              <circle key={p.etiqueta} cx="18" cy="18" r={R} fill="none" strokeWidth={activa === p.etiqueta ? 5.5 : 4.5} className={cn(p.trazo, 'cursor-pointer transition-[stroke-width,opacity] duration-150', activa && activa !== p.etiqueta && 'opacity-35')}
+              <circle key={p.etiqueta} cx="18" cy="18" r={R} fill="none" strokeWidth={activa === p.etiqueta ? 5.5 : 4.5} className={cn(p.trazo, 'tramo-barre cursor-pointer transition-[stroke-width,opacity] duration-150', activa && activa !== p.etiqueta && 'opacity-35')} style={{ animationDelay: `${idx * 90}ms` }}
                 strokeDasharray={`${dibujo} ${100 - dibujo}`} strokeDashoffset={-acum} onMouseEnter={() => setActiva(p.etiqueta)} />
             );
             acum += largo;
             return el;
           })}
         </svg>
-        <div className="pointer-events-none absolute inset-0 grid place-content-center px-6 text-center">
+        <div key={act?.etiqueta ?? "total"} className="vista-entra pointer-events-none absolute inset-0 grid place-content-center px-6 text-center">
           {act ? (
             <>
               <div className="text-3xl font-semibold tabular-nums">{act.valor}</div>

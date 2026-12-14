@@ -19,7 +19,7 @@ export default function BarraSuperior() {
     <div className="flex items-center gap-0.5 rounded-full bg-card p-1.5 shadow-s1">
       <Campanita />
       <Button variant="ghost" size="icon" aria-label={oscuro ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'} onClick={() => cambiar({ tema: oscuro ? 'claro' : 'oscuro' })}>
-        {oscuro ? <Sun className="!size-5" /> : <Moon className="!size-5" />}
+        {oscuro ? <Sun key="sol" className="icono-gira !size-5" /> : <Moon key="luna" className="icono-gira !size-5" />}
       </Button>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>

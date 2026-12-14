@@ -12,8 +12,8 @@ const toggleVariants = cva(
   {
     variants: {
       variant: {
-        default: "rounded-full text-muted-foreground hover:text-foreground data-[state=on]:bg-[hsl(var(--segmento-activo))] data-[state=on]:text-foreground data-[state=on]:shadow-s1",
-        outline: "rounded-full text-muted-foreground hover:text-foreground data-[state=on]:bg-[hsl(var(--segmento-activo))] data-[state=on]:text-foreground data-[state=on]:shadow-s1",
+        default: "relative z-10 rounded-full text-muted-foreground hover:text-foreground data-[state=on]:text-foreground",
+        outline: "relative z-10 rounded-full text-muted-foreground hover:text-foreground data-[state=on]:text-foreground",
         tile: "rounded-xl border border-input bg-background hover:bg-secondary data-[state=on]:border-primary data-[state=on]:bg-primary/10 data-[state=on]:text-primary",
       },
       size: {

@@ -85,9 +85,9 @@ function Calendario({ elegida, mes, onMes, onElegir }: { elegida: Partes | null;
         </div>
       </div>
 
-      <div className="min-h-[15.5rem]">
+      <div key={vista} className="vista-entra min-h-[15.5rem]">
         {vista === 'dias' && (
-          <div className="grid grid-cols-7 text-center" role="grid" aria-label={titulo}>
+          <div key={titulo} className="vista-entra grid grid-cols-7 text-center" role="grid" aria-label={titulo}>
             {DIAS.map((d, i) => <div key={i} className="grid h-8 place-items-center text-[11px] font-semibold uppercase text-muted-foreground" aria-hidden>{d}</div>)}
             {celdas.map((c) => {
               const clave = aClave(c.getFullYear(), c.getMonth(), c.getDate());

@@ -1,5 +1,5 @@
 import { Suspense } from 'react';
-import { Outlet } from 'react-router-dom';
+import { Outlet, useLocation } from 'react-router-dom';
 import { BACKEND_ACTIVO } from '../data';
 import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
@@ -12,6 +12,7 @@ import { Cargando } from './Comunes';
 
 /** Marco de la aplicación: sidebar + cabecera ligera con migas (escritorio) o barra de pestañas inferior (móvil). */
 export default function LayoutApp() {
+  const { pathname } = useLocation();
   return (
     <SidebarProvider>
       <BarraLateral />
@@ -26,7 +27,7 @@ export default function LayoutApp() {
           </div>
         </header>
         <main className="flex-1 px-4 pb-[calc(5.5rem+env(safe-area-inset-bottom))] md:px-6 md:pb-8 pt-4">
-          <div className="mx-auto w-full max-w-7xl"><Suspense fallback={<Cargando />}><Outlet /></Suspense></div>
+          <div className="mx-auto w-full max-w-7xl"><div key={pathname} className="pagina-entra"><Suspense fallback={<Cargando />}><Outlet /></Suspense></div></div>
         </main>
       </SidebarInset>
       <BarraInferior />

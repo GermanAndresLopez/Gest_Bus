@@ -1,24 +1,29 @@
 import { useState } from 'react';
+import { Loader2 } from 'lucide-react';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { esquemaLogin } from '../../dominio/esquemas';
 import { useAuth } from '../../auth/AuthContext';
 import { mensajeDeError } from '../../data/errores';
-import { NOMBRE_SISTEMA, NOMBRE_UNIVERSIDAD, RUTA_LOGO } from '../../config';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Campo } from '../../componentes/Campo';
+import { InputPassword } from '../../componentes/InputPassword';
 import TarjetaAcceso from '../../componentes/TarjetaAcceso';
 
 interface Datos { correo: string; password: string }
+
+/** Campos con borde tenue y sombra suave. */
+const CAMPO_ACCESO = 'border border-foreground/15 bg-card shadow-[0_1px_2px_rgb(0_0_0/0.05)] transition-shadow focus-visible:shadow-s1';
 
 export default function Login() {
   const { usuario, iniciarSesion } = useAuth();
   const navegar = useNavigate();
   const ubicacion = useLocation() as { state?: { desde?: string } };
   const [error, setError] = useState<string | null>(null);
+  const [intentos, setIntentos] = useState(0); // cada error vuelve a disparar la sacudida
   const { register, handleSubmit, formState: { errors, isSubmitting } } = useForm<Datos>({ resolver: zodResolver(esquemaLogin) });
 
   if (usuario) return <Navigate to={ubicacion.state?.desde ?? '/'} replace />;
@@ -30,27 +35,31 @@ export default function Login() {
       navegar(ubicacion.state?.desde ?? '/', { replace: true });
     } catch (e) {
       setError(mensajeDeError(e));
+      setIntentos((n) => n + 1);
     }
   };
 
   return (
     <TarjetaAcceso>
-      <div className="mb-4 flex flex-col items-center gap-1 text-center">
-        <img src={RUTA_LOGO} alt="Logo de la Universidad Popular del Cesar" className="h-16" />
-        <h1 className="text-xl font-semibold">{NOMBRE_SISTEMA}</h1>
-        <p className="text-sm text-muted-foreground">{NOMBRE_UNIVERSIDAD}</p>
-      </div>
-      <form onSubmit={handleSubmit(enviar)} noValidate className="grid gap-4">
-        {error && <Alert variant="destructive"><AlertDescription>{error}</AlertDescription></Alert>}
-        <Campo label="Correo institucional" error={errors.correo?.message}>
-          <Input type="email" inputMode="email" autoComplete="username" autoCapitalize="none" autoCorrect="off" spellCheck={false} {...register('correo')} />
+      <div className="escalonado">
+        <h1 className="text-4xl font-bold leading-tight tracking-tight">Iniciar sesión</h1>
+        <p className="mb-10 mt-3 text-base leading-relaxed text-muted-foreground">¡Qué bueno verle de nuevo! Ingrese con su correo institucional para continuar.</p>
+      <form onSubmit={handleSubmit(enviar)} noValidate aria-busy={isSubmitting} className="grid gap-7">
+        {error && <Alert key={intentos} variant="destructive" className="sacude"><AlertDescription>{error}</AlertDescription></Alert>}
+        <fieldset disabled={isSubmitting} className="contents">
+        <Campo className="gap-2.5" label="Correo institucional" error={errors.correo?.message}>
+          <Input placeholder="nombre@unicesar.edu.co" className={CAMPO_ACCESO} type="email" inputMode="email" autoComplete="username" autoCapitalize="none" autoCorrect="off" spellCheck={false} {...register('correo')} />
         </Campo>
-        <Campo label="Contraseña" error={errors.password?.message}>
-          <Input type="password" autoComplete="current-password" {...register('password')} />
+        <Campo className="gap-2.5" label="Contraseña" error={errors.password?.message}>
+          <InputPassword placeholder="Ingrese su contraseña" className={CAMPO_ACCESO} autoComplete="current-password" {...register('password')} />
         </Campo>
-        <Button type="submit" size="lg" disabled={isSubmitting}>{isSubmitting ? 'Ingresando…' : 'Iniciar sesión'}</Button>
-        <Button asChild variant="link" size="sm"><Link to="/recuperar">¿Olvidó su contraseña?</Link></Button>
+        </fieldset>
+        <Button type="submit" size="lg" disabled={isSubmitting} className="mt-1 h-12 text-base font-semibold disabled:opacity-90">
+          {isSubmitting ? <><Loader2 className="animate-spin" aria-hidden />Ingresando…</> : 'Iniciar sesión'}
+        </Button>
+        <Button asChild variant="ghost" size="sm" className="mx-auto h-auto px-3 py-1.5 text-muted-foreground hover:text-primary"><Link to="/recuperar">¿Olvidó su contraseña?</Link></Button>
       </form>
+      </div>
     </TarjetaAcceso>
   );
 }

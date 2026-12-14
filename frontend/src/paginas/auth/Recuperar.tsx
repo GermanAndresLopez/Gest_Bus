@@ -30,7 +30,7 @@ export default function Recuperar() {
 
   return (
     <TarjetaAcceso>
-      <h1 className="mb-4 text-xl font-semibold">Recuperar contraseña</h1>
+      <h1 className="mb-6 text-4xl font-bold leading-tight tracking-tight">Recuperar contraseña</h1>
       <form onSubmit={enviar} className="grid gap-4">
         {estado && <Alert variant={estado.tipo === 'ok' ? 'success' : 'destructive'}><AlertDescription>{estado.texto}</AlertDescription></Alert>}
         <Campo label="Correo institucional" requerido>

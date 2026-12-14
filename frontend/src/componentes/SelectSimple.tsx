@@ -27,7 +27,7 @@ export function SelectSimple({ id, value, onChange, opciones, placeholder = 'Sel
   return (
     <Select value={value === '' ? (vacio ? VACIO : '') : value} onValueChange={(v) => onChange(v === VACIO ? '' : v)} disabled={disabled}>
       <SelectTrigger id={id} {...aria}
-        className={cn(filtro && PILDORA, filtro && 'w-auto data-[state=open]:shadow-s2', filtro && value !== '' && PILDORA_ACTIVA, className)}>
+        className={cn(filtro && PILDORA, filtro && 'w-auto max-w-[min(17rem,100%)] data-[state=open]:shadow-s2 [&>span]:truncate', filtro && value !== '' && PILDORA_ACTIVA, className)}>
         {filtro && <span className="font-normal text-muted-foreground">{filtro}:</span>}
         <SelectValue placeholder={placeholder} />
       </SelectTrigger>
