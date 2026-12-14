@@ -14,9 +14,9 @@ import { Cargando } from './Comunes';
 export default function LayoutApp() {
   const { pathname } = useLocation();
   return (
-    <SidebarProvider>
+    <SidebarProvider className="bg-muted/30 bg-[radial-gradient(60rem_24rem_at_50%_-8rem,hsl(var(--primary)/0.07),transparent)]">
       <BarraLateral />
-      <SidebarInset className="min-w-0 bg-muted/30 bg-[radial-gradient(60rem_24rem_at_50%_-8rem,hsl(var(--primary)/0.07),transparent)]">
+      <SidebarInset className="min-w-0 bg-transparent">
         <header className="no-imprimir flex min-h-14 shrink-0 items-center gap-2 px-4 pt-[calc(0.75rem+env(safe-area-inset-top))] md:px-6">
           <SidebarTrigger className="-ml-1 hidden md:inline-flex" aria-label="Mostrar u ocultar el menú" />
           <Separator orientation="vertical" className="mr-1 hidden h-4 md:block" />
