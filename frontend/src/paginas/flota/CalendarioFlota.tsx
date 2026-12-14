@@ -1,7 +1,7 @@
 import type React from 'react';
 import { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Bus, CheckCircle2, ChevronLeft, ChevronRight, SearchCheck, Users, Wrench, type LucideIcon } from 'lucide-react';
+import { Bus, CalendarClock, CheckCircle2, ChevronLeft, ChevronRight, SearchCheck, Users, Wrench, type LucideIcon } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import { repos } from '../../data';
 import { mensajeDeError } from '../../data/errores';
@@ -89,12 +89,14 @@ const horaConArticulo = (ms: number) => `${Math.floor(((ms - 5 * HORA_MS) % DIA_
 const enMedianoche = (ms: number) => (ms - 5 * HORA_MS) % DIA_MS === 0;
 /** «El bus estará disponible después de las 3:00 p. m.» / «…antes de las 8:00 a. m.» / «…entre las 7:00 a. m. y las 8:00 a. m.» */
 function textoLibres(h: { desde: number; hasta: number }[]): string {
-  return h.slice(0, 2).map((x) => {
+  const ahora = Date.now();
+  // «Antes de las X» no se muestra: solo importa a partir de qué hora vuelve a estar libre el bus.
+  return h.filter((x) => !(enMedianoche(x.desde) && !enMedianoche(x.hasta))).slice(0, 2).map((x) => {
+    const v = x.hasta <= ahora ? 'estuvo' : 'estará'; // si la ventana ya pasó, el verbo va en pasado
     const empiezaDia = enMedianoche(x.desde), terminaDia = enMedianoche(x.hasta);
-    if (empiezaDia && terminaDia) return 'El bus estará disponible todo el día';
-    if (empiezaDia) return `El bus estará disponible antes de ${horaConArticulo(x.hasta)}`;
-    if (terminaDia) return `El bus estará disponible después de ${horaConArticulo(x.desde)}`;
-    return `El bus estará disponible entre ${horaConArticulo(x.desde)} y ${horaConArticulo(x.hasta)}`;
+    if (empiezaDia && terminaDia) return `El bus ${v} disponible todo el día`;
+    if (terminaDia) return `El bus ${v} disponible después de ${horaConArticulo(x.desde)}`;
+    return `El bus ${v} disponible entre ${horaConArticulo(x.desde)} y ${horaConArticulo(x.hasta)}`;
   }).join('. ');
 }
 
@@ -244,11 +246,14 @@ export default function CalendarioFlota() {
                     return grupos.map(({ celdas }) => {
                       const primera = celdas[0], ultima = celdas[celdas.length - 1];
                       const n = celdas.length;
+                      const terminado = inicioDia(mes.a, mes.m, ultima.i + 1) + DIA_MS <= Date.now();
                       const { delDia, principal, partes } = primera;
                       const dia = (c: typeof primera) => `${c.i + 1} de ${tituloMes}`;
                       const lineasLibres = (n > 1 ? [primera, ultima] : [primera])
-                        .filter((c) => c.libres.length)
-                        .map((c) => (n > 1 ? `${dia(c)}: ` : '') + textoLibres(c.libres));
+                        .map((c) => ({ c, t: textoLibres(c.libres) }))
+                        .filter((x) => x.t)
+                        .map(({ c, t }) => (n > 1 ? `${dia(c)}: ` : '') + t);
+                      const sinHoras = [primera, ultima].every((c) => !c.libres.length);
                       const texto = principal
                         ? `${v.nombre}, ${n > 1 ? `del ${primera.i + 1} al ${dia(ultima)}` : dia(primera)}: ${delDia.map((x) => `${TIPOS[x.e.origen].nombre} – ${nombreCorto(x.e)}`).join('; ')}${lineasLibres.length ? `. ${lineasLibres.join('. ')}` : ''}`
                         : `${v.nombre}, ${dia(primera)}: libre todo el día`;
@@ -278,32 +283,37 @@ export default function CalendarioFlota() {
                                 )}
                               </TooltipTrigger>
                               <TooltipContent side="top" className="w-64 rounded-xl border-0 bg-popover p-3 text-popover-foreground shadow-s3">
+                                {/* Todo el tooltip comparte dos columnas: ícono a la izquierda y texto a la derecha, así cada línea empieza en el mismo punto. */}
                                 <div className="grid gap-2.5">
                                   {delDia.slice(0, 2).map(({ e, s: estado }) => {
                                     const T = TIPOS[e.origen]; const I = T.icono;
                                     // La revisión se ve en sus propios días: en los del viaje solo se menciona si cae el mismo día del regreso.
                                     const conRevision = e.origen !== 'bloqueo' && Date.parse(e.hasta) > Date.parse(e.finViaje) && (estado === 'revision' || diaBogota(Date.parse(e.hasta)) === diaBogota(Date.parse(e.finViaje)));
+                                    const detalles: { Icono: LucideIcon; texto: string }[] = [];
+                                    if (textoEstudiantes(e.estudiantes)) detalles.push({ Icono: Users, texto: textoEstudiantes(e.estudiantes)! });
+                                    if (estado === 'viaje') detalles.push({ Icono: CalendarClock, texto: `${fmtCorto(e.desde)} → ${fmtCorto(e.finViaje)}` });
+                                    if (conRevision) detalles.push({ Icono: ICONO_REVISION, texto: `Revisión hasta ${fmtCorto(e.hasta)}` });
                                     return (
-                                      <div key={e.id} className="flex gap-2.5">
-                                        <span aria-hidden className={cn('grid size-8 shrink-0 place-items-center rounded-full', T.chip)}><I className="size-4" /></span>
-                                        <div className="min-w-0 text-left">
-                                          <p className="text-sm font-semibold leading-snug">{nombreCorto(e)}</p>
-                                          {textoEstudiantes(e.estudiantes) && (
-                                            <p className="mt-0.5 flex items-center gap-1 text-xs"><Users className="size-3" aria-hidden />{textoEstudiantes(e.estudiantes)}</p>
-                                          )}
-                                          {estado === 'viaje' && <p className="mt-0.5 text-xs text-muted-foreground">{fmtCorto(e.desde)} → {fmtCorto(e.finViaje)}</p>}
-                                          {conRevision && <p className="flex items-center gap-1 text-xs text-muted-foreground"><ICONO_REVISION className="size-3 shrink-0" aria-hidden />Revisión hasta {fmtCorto(e.hasta)}</p>}
-                                        </div>
+                                      <div key={e.id} className="grid grid-cols-[2rem_1fr] gap-x-2.5 gap-y-1">
+                                        <span aria-hidden className={cn('grid size-8 place-items-center rounded-full', T.chip)}><I className="size-4" /></span>
+                                        <p className="self-center text-left text-sm font-semibold leading-snug">{nombreCorto(e)}</p>
+                                        {detalles.map(({ Icono, texto }) => (
+                                          <p key={texto} className="col-span-2 grid grid-cols-subgrid items-start text-left text-xs text-muted-foreground">
+                                            <Icono className="mx-auto mt-px size-3.5" aria-hidden /><span>{texto}</span>
+                                          </p>
+                                        ))}
                                       </div>
                                     );
                                   })}
-                                  {delDia.length > 2 && <p className="text-xs text-muted-foreground">+{delDia.length - 2} más ese día</p>}
-                                  <div className={cn('grid gap-1 border-t pt-2 text-xs font-medium', lineasLibres.length ? 'text-success' : 'text-muted-foreground')}>
-                                    {(lineasLibres.length ? lineasLibres : [n > 1 ? 'El bus no estará disponible en estos días' : 'El bus no estará disponible ese día']).map((t) => (
-                                      <p key={t} className="flex items-center gap-1.5"><CheckCircle2 className="size-3.5 shrink-0" aria-hidden />{t}</p>
-                                    ))}
-                                  </div>
-                                  {ruta && <p className="text-xs font-medium text-primary">{principal.e.origen === 'salida' ? 'Ver detalle de la salida' : 'Ver reservas'} ›</p>}
+                                  {delDia.length > 2 && <p className="pl-[2.625rem] text-xs text-muted-foreground">+{delDia.length - 2} más ese día</p>}
+                                  {(lineasLibres.length > 0 || sinHoras) && (
+                                    <div className={cn('grid grid-cols-[2rem_1fr] items-start gap-x-2.5 gap-y-1 border-t pt-2 text-left text-xs font-medium', lineasLibres.length ? 'text-success' : 'text-muted-foreground')}>
+                                      {(lineasLibres.length ? lineasLibres : [`El bus ${terminado ? 'no estuvo' : 'no estará'} disponible ${n > 1 ? 'en estos días' : 'ese día'}`]).map((t) => (
+                                        <p key={t} className="col-span-2 grid grid-cols-subgrid items-start"><CheckCircle2 className="mx-auto mt-px size-3.5" aria-hidden /><span>{t}</span></p>
+                                      ))}
+                                    </div>
+                                  )}
+                                  {ruta && <p className="pl-[2.625rem] text-left text-xs font-medium text-primary">{principal.e.origen === 'salida' ? 'Ver detalle de la salida' : 'Ver reservas'} ›</p>}
                                 </div>
                               </TooltipContent>
                             </Tooltip>
