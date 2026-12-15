@@ -67,7 +67,33 @@ class CatalogoController extends Controller
             $params[] = $v === 'true' ? 1 : ($v === 'false' ? 0 : $v);
         }
         $sql .= ' ORDER BY `' . $d['orden'] . '`';
-        return response()->json(array_map(fn ($f) => $this->salida($f), Db::select($sql, $params)));
+        $filas = Db::select($sql, $params);
+        if ($recurso === 'docentes') {
+            $vinc = [];
+            foreach (Db::select('SELECT docente_id, programa_id FROM docente_programa') as $v) {
+                $vinc[$v['docente_id']][] = $v['programa_id'];
+            }
+            foreach ($filas as &$f) {
+                $f['programa_ids'] = $vinc[$f['id']] ?? [];
+            }
+            unset($f);
+        }
+        return response()->json(array_map(fn ($f) => $this->salida($f), $filas));
+    }
+
+    /** El jefe (o el administrador) agrega un docente existente a la lista de un programa. */
+    public function vincularDocente(Request $r, string $id): JsonResponse
+    {
+        $a = $this->actor($r);
+        $programa = (string) $r->input('programa_id');
+        if (!$a->es('admin') && !($a->es('jefe_departamento') && in_array($programa, $a->programas(), true))) {
+            throw new NegocioException('NO_AUTORIZADO', 'Solo puede agregar docentes a sus programas.');
+        }
+        if (!Db::uno('SELECT id FROM docente WHERE id = ?', [$id]) || !Db::uno('SELECT id FROM programa WHERE id = ?', [$programa])) {
+            throw new NegocioException('NO_ENCONTRADO', 'El docente o el programa no existe.');
+        }
+        Db::ejecutar('INSERT IGNORE INTO docente_programa (docente_id, programa_id) VALUES (?, ?)', [$id, $programa]);
+        return response()->json(['ok' => true]);
     }
 
     public function activo(): JsonResponse
@@ -134,6 +160,10 @@ class CatalogoController extends Controller
         }
         $this->guardar($recurso, $d, $fila, null, $a, fn () => Db::insertar($d['t'], $fila));
         $nuevo = Db::uno('SELECT * FROM `' . $d['t'] . '` WHERE `' . $d['pk'] . '` = ?', [$fila[$d['pk']]]);
+        if ($recurso === 'docentes' && !empty($nuevo['programa_id'])) {
+            Db::ejecutar('INSERT IGNORE INTO docente_programa (docente_id, programa_id) VALUES (?, ?)', [$nuevo['id'], $nuevo['programa_id']]);
+            $nuevo['programa_ids'] = [$nuevo['programa_id']];
+        }
         Auditoria::registrar($a, 'INSERT', $d['t'], $d['pk'] === 'id' ? $fila['id'] : null, null, $nuevo);
         return response()->json($this->salida($nuevo), 201);
     }
@@ -161,6 +191,9 @@ class CatalogoController extends Controller
             $this->guardar($recurso, $d, $fila, $clave, $a, fn () => Db::actualizar($d['t'], $fila, $d['pk'], $clave));
         }
         $nuevo = Db::uno('SELECT * FROM `' . $d['t'] . '` WHERE `' . $d['pk'] . '` = ?', [$clave]);
+        if ($recurso === 'docentes' && !empty($nuevo['programa_id'])) {
+            Db::ejecutar('INSERT IGNORE INTO docente_programa (docente_id, programa_id) VALUES (?, ?)', [$nuevo['id'], $nuevo['programa_id']]);
+        }
         Auditoria::registrar($a, 'UPDATE', $d['t'], $d['pk'] === 'id' ? $clave : null, $antes, $nuevo);
         return response()->json($this->salida($nuevo));
     }

@@ -10,6 +10,7 @@ import { mensajeDeError } from '../../data/errores';
 import { esquemaSalida, type FormularioSalida } from '../../dominio/esquemas';
 import type { LugarDetalle, SalidaPayload } from '../../dominio/tipos';
 import { ahoraIso, duracionSalida, inputLocalAIso, isoAInputLocal } from '../../dominio/fechas';
+import { programasDeDocente } from '../../dominio/utilidades';
 import { useAuth } from '../../auth/AuthContext';
 import { useAsignaturas, useDocentes, useObservaciones, usePeriodoActivo, useProgramas } from '../../hooks/useCatalogos';
 import { useCrearCatalogo } from '../../hooks/useCrearCatalogo';
@@ -196,7 +197,11 @@ export default function FormularioSalida() {
 
   const opcionesProgramas = useMemo(() => programasPermitidos.map((p) => ({ id: p.id, etiqueta: p.nombre })), [programasPermitidos]);
   const opcionesAsig = useMemo(() => asignaturas.filter((a) => a.activo && programasSel.includes(a.programaId)).map((a) => ({ id: a.id, etiqueta: a.nombre })), [asignaturas, programasSel]);
-  const opcionesDoc = useMemo(() => docentes.filter((d) => d.activo).map((d) => ({ id: d.id, etiqueta: d.nombreCompleto })), [docentes]);
+  // Solo los docentes de los programas elegidos (sin mezclar carreras ni facultades); los ya marcados se conservan al editar.
+  const opcionesDoc = useMemo(
+    () => docentes.filter((d) => d.activo && (programasDeDocente(d).some((p) => programasSel.includes(p)) || v.docentes.includes(d.id))).map((d) => ({ id: d.id, etiqueta: d.nombreCompleto })),
+    [docentes, programasSel, v.docentes],
+  );
   const bloqueado = guardar.isPending || isSubmitting || creandoCiudad;
 
   if (editando && salidaQ.isLoading) return <Cargando />;
@@ -219,9 +224,14 @@ export default function FormularioSalida() {
 
         <Seccion titulo="La práctica">
           <div className="grid gap-4 md:grid-cols-2">
-            <SelectorMultiple label="Programa(s)" requerido cargando={cargandoProgramas} opciones={opcionesProgramas} valor={programasSel}
-              onChange={(ids) => setValue('programas', ids, { shouldValidate: true })}
-              error={!!errors.programas} ayuda={errors.programas?.message} />
+            {programasPermitidos.length === 1 ? (
+              // Un jefe de departamento tiene un solo programa: va elegido y no se puede cambiar.
+              <Campo label="Programa"><Input readOnly tabIndex={-1} value={programasPermitidos[0].nombre} className="bg-muted/50" /></Campo>
+            ) : (
+              <SelectorMultiple label="Programa(s)" requerido cargando={cargandoProgramas} opciones={opcionesProgramas} valor={programasSel}
+                onChange={(ids) => setValue('programas', ids, { shouldValidate: true })}
+                error={!!errors.programas} ayuda={errors.programas?.message} />
+            )}
             <SelectorMultipleCrear label="Asignatura(s)" requerido opciones={opcionesAsig} valor={v.asignaturas}
               deshabilitado={programasSel.length === 0}
               onChange={(ids) => setValue('asignaturas', ids, { shouldValidate: true })}
@@ -285,7 +295,7 @@ export default function FormularioSalida() {
             <Label id="lbl-requiere">¿Requiere transporte institucional?</Label>
             <ToggleGroup type="single" aria-labelledby="lbl-requiere" className="flex w-full sm:inline-flex sm:w-fit"
               value={requiere ? 'si' : 'no'} onValueChange={(x) => { if (x) cambiarRequiere(x === 'si'); }}>
-              <ToggleGroupItem value="si" className="h-9 flex-1 px-8 sm:flex-none">Sí</ToggleGroupItem>
+              <ToggleGroupItem value="si" className="h-9 flex-1 px-8 sm:flex-none data-[state=on]:bg-primary data-[state=on]:text-primary-foreground data-[state=on]:hover:bg-primary">Sí</ToggleGroupItem>
               <ToggleGroupItem value="no" className="h-9 flex-1 px-8 sm:flex-none">No</ToggleGroupItem>
             </ToggleGroup>
             {/* Retroalimentación junto al control, no en un texto aparte. */}

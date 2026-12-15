@@ -10,6 +10,7 @@ import { mensajeDeError } from '../../data/errores';
 import { esquemaTutoria, type FormularioTutoria } from '../../dominio/esquemas';
 import type { TutoriaPayload } from '../../dominio/tipos';
 import { ahoraIso, diaAIso, diasTutoria, isoADia } from '../../dominio/fechas';
+import { programasDeDocente } from '../../dominio/utilidades';
 import { useAuth } from '../../auth/AuthContext';
 import { useAsignaturas, useCiudades, useDocentes, useObservaciones, usePeriodoActivo, useProgramas } from '../../hooks/useCatalogos';
 import { useDebounce } from '../../hooks/useDebounce';
@@ -131,7 +132,10 @@ export default function FormularioTutoria() {
 
   const bloqueado = guardar.isPending || isSubmitting;
   const opcionesAsig = asignaturas.filter((a) => a.activo && a.programaId === v.programaId).map((a) => ({ id: a.id, etiqueta: a.nombre }));
-  const opcionesDoc = docentes.filter((d) => d.activo).map((d) => ({ id: d.id, etiqueta: d.nombreCompleto }));
+  // Solo los docentes agregados al programa elegido (un docente puede estar en varios; el ya elegido se conserva al editar).
+  const opcionesDoc = docentes
+    .filter((d) => d.activo && (programasDeDocente(d).includes(v.programaId) || d.id === v.docenteId))
+    .map((d) => ({ id: d.id, etiqueta: d.nombreCompleto }));
 
   return (
     <form onSubmit={enviar} noValidate>

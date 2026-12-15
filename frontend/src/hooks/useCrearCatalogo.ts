@@ -1,5 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { normalizar } from '../dominio/utilidades';
+import { normalizar, programasDeDocente } from '../dominio/utilidades';
 import { repos } from '../data';
 import { ErrorNegocio } from '../data/errores';
 import type { Asignatura, Docente } from '../dominio/tipos';
@@ -38,11 +38,18 @@ export function useCrearCatalogo() {
       const local = qc.getQueryData<Docente[]>(['catalogo', 'docentes'])?.find((d) => normalizar(d.nombreCompleto) === n);
       const existente = local ?? await repos.catalogos.buscarExistente('docentes', nombre);
       if (existente) {
-        avisos.info(`«${existente.nombreCompleto}» ya existía: se seleccionó el existente.`);
+        // Un docente puede estar en varios programas: si ya existía, se agrega a la lista de este programa.
+        const ya = !programaId || programasDeDocente(existente).includes(programaId);
+        if (!ya && programaId) {
+          await repos.catalogos.vincularDocente(existente.id, programaId);
+          qc.setQueryData<Docente[]>(['catalogo', 'docentes'], (a = []) => a.map((d) => (d.id === existente.id ? { ...d, programaIds: [...(d.programaIds ?? []), programaId] } : d)));
+          avisos.info(`«${existente.nombreCompleto}» ya existía: se agregó a este programa y quedó seleccionado.`);
+        } else avisos.info(`«${existente.nombreCompleto}» ya estaba en este programa: se seleccionó.`);
         return { id: existente.id, etiqueta: existente.nombreCompleto };
       }
       const nuevo = await repos.catalogos.guardar<Docente>('docentes', { nombreCompleto: nombre.trim(), programaId: programaId ?? null, activo: true }, true);
-      qc.setQueryData<Docente[]>(['catalogo', 'docentes'], (a = []) => [...a, nuevo]);
+      const conPrograma = { ...nuevo, programaIds: programaId ? [programaId] : [] };
+      qc.setQueryData<Docente[]>(['catalogo', 'docentes'], (a = []) => [...a, conPrograma]);
       avisos.exito(`Docente «${nuevo.nombreCompleto}» creado.`);
       return { id: nuevo.id, etiqueta: nuevo.nombreCompleto };
     } catch (e) {

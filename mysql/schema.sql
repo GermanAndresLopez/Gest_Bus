@@ -64,6 +64,14 @@ CREATE TABLE docente (
   CONSTRAINT fk_docente_programa FOREIGN KEY (programa_id) REFERENCES programa(id)
 ) ENGINE=InnoDB;
 
+CREATE TABLE docente_programa (
+  docente_id CHAR(36) NOT NULL,
+  programa_id CHAR(36) NOT NULL,
+  PRIMARY KEY (docente_id, programa_id),
+  CONSTRAINT fk_dp_docente FOREIGN KEY (docente_id) REFERENCES docente(id) ON DELETE CASCADE,
+  CONSTRAINT fk_dp_programa FOREIGN KEY (programa_id) REFERENCES programa(id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
 CREATE TABLE departamento (
   id CHAR(36) NOT NULL DEFAULT (UUID()) PRIMARY KEY,
   nombre VARCHAR(100) NOT NULL UNIQUE,

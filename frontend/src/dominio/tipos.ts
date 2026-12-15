@@ -24,7 +24,7 @@ export interface Periodo { id: string; nombre: string; fechaInicio: string; fech
 export interface Facultad { id: string; nombre: string; sigla: string | null; activo: boolean }
 export interface Programa { id: string; facultadId: string; nombre: string; nivel: 'pregrado' | 'especializacion' | 'maestria'; activo: boolean }
 export interface Asignatura { id: string; programaId: string; codigo: string | null; nombre: string; activo: boolean }
-export interface Docente { id: string; nombreCompleto: string; identificacion: string | null; correo: string | null; programaId: string | null; activo: boolean }
+export interface Docente { id: string; nombreCompleto: string; identificacion: string | null; correo: string | null; programaId: string | null; /** Programas en cuyas listas aparece (un docente puede estar en varios). */ programaIds?: string[]; activo: boolean }
 export interface Departamento { id: string; nombre: string; regionCaribe: boolean }
 export interface Ciudad { id: string; departamentoId: string; nombre: string }
 export interface Observacion {

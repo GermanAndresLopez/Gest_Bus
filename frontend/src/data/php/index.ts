@@ -98,6 +98,9 @@ const catalogosPhp: CatalogosRepo = {
   async eliminar(recurso, clave) {
     await api('DELETE', `/${recurso}/${encodeURIComponent(clave)}`);
   },
+  async vincularDocente(docenteId, programaId) {
+    await api('POST', `/docentes/${encodeURIComponent(docenteId)}/programas`, { programa_id: programaId });
+  },
   async buscarExistente(recurso, nombre, programaId) {
     const n = normalizar(nombre);
     if (recurso === 'asignaturas') {

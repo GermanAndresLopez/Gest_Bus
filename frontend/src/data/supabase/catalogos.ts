@@ -31,26 +31,43 @@ function limpiar(fila: Record<string, unknown>): Record<string, unknown> {
 export const catalogosSupabase: CatalogosRepo = {
   async listar(recurso, filtros = {}) {
     const t = TABLAS[recurso];
-    let q = supabase.from(t.tabla).select('*').order(t.orden, { ascending: true });
+    // Los docentes llevan los programas en cuyas listas aparecen (un docente puede estar en varios).
+    let q = supabase.from(t.tabla).select(recurso === 'docentes' ? '*, docente_programa(programa_id)' : '*').order(t.orden, { ascending: true });
     for (const [k, v] of Object.entries(filtros)) {
       if (v === undefined || v === '') continue;
       const columna = k.replace(/[A-Z]/g, (c) => `_${c.toLowerCase()}`);
       q = q.eq(columna, v as any);
     }
-    return aCamel(ok(await q)) as any[];
+    let res = await q;
+    // Si la tabla docente_programa aún no existe (migración sin aplicar), se usa solo el programa de origen del docente.
+    if (res.error && recurso === 'docentes') {
+      let q2 = supabase.from(t.tabla).select('*').order(t.orden, { ascending: true });
+      for (const [k, v] of Object.entries(filtros)) { if (v !== undefined && v !== '') q2 = q2.eq(k.replace(/[A-Z]/g, (c) => `_${c.toLowerCase()}`), v as any); }
+      res = await q2;
+    }
+    const filas = ok(res) as any[];
+    if (recurso === 'docentes') {
+      return aCamel(filas.map(({ docente_programa, ...d }) => ({ ...d, programa_ids: (docente_programa ?? []).map((x: any) => x.programa_id) }))) as any[];
+    }
+    return aCamel(filas) as any[];
   },
 
   async guardar(recurso, fila, esNuevo) {
     const t = TABLAS[recurso];
     const datos = limpiar(aSnake(fila));
     try {
+      let guardada: any;
       if (esNuevo) {
         if (t.pk === 'id') delete datos.id;
-        return aCamel(ok(await supabase.from(t.tabla).insert(datos).select().single()));
+        guardada = ok(await supabase.from(t.tabla).insert(datos).select().single());
+      } else {
+        const clave = datos[t.pk];
+        delete datos[t.pk];
+        guardada = ok(await supabase.from(t.tabla).update(datos).eq(t.pk, clave as any).select().single());
       }
-      const clave = datos[t.pk];
-      delete datos[t.pk];
-      return aCamel(ok(await supabase.from(t.tabla).update(datos).eq(t.pk, clave as any).select().single()));
+      // El programa elegido para un docente también lo agrega a la lista de ese programa.
+      if (recurso === 'docentes' && guardada?.programa_id) await this.vincularDocente(guardada.id, guardada.programa_id);
+      return aCamel(guardada);
     } catch (e) {
       const err = aErrorNegocio(e);
       if (err.codigo === 'DUPLICADO') throw new ErrorNegocio('DUPLICADO', 'Ya existe un registro con ese nombre (sin distinguir mayúsculas ni tildes).');
@@ -61,6 +78,11 @@ export const catalogosSupabase: CatalogosRepo = {
   async eliminar(recurso, clave) {
     const t = TABLAS[recurso];
     ok(await supabase.from(t.tabla).delete().eq(t.pk, clave));
+  },
+
+  async vincularDocente(docenteId, programaId) {
+    const { error } = await supabase.from('docente_programa').insert({ docente_id: docenteId, programa_id: programaId });
+    if (error && error.code !== '23505') throw aErrorNegocio(error); // 23505: ya estaba en la lista
   },
 
   async buscarExistente(recurso, nombre, programaId) {

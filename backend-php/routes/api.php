@@ -104,6 +104,7 @@ Route::middleware(['auth:sanctum', 'rol'])->group(function () {
 
     // ------------------------------------------------------------ catálogos (al final: {recurso} es un comodín)
     Route::get('/periodos/activo', [CatalogoController::class, 'activo']);
+    Route::post('/docentes/{id}/programas', [CatalogoController::class, 'vincularDocente']);
     Route::get('/{recurso}', [CatalogoController::class, 'index'])->where('recurso', 'periodos|facultades|programas|asignaturas|docentes|departamentos|ciudades|observaciones|festivos|horario-laboral|parametros');
     Route::post('/{recurso}', [CatalogoController::class, 'store'])->where('recurso', 'periodos|facultades|programas|asignaturas|docentes|departamentos|ciudades|observaciones|festivos|horario-laboral|parametros');
     Route::put('/{recurso}/{clave}', [CatalogoController::class, 'update'])->where('recurso', 'periodos|facultades|programas|asignaturas|docentes|departamentos|ciudades|observaciones|festivos|horario-laboral|parametros');

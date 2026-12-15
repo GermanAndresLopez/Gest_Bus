@@ -1,6 +1,10 @@
 import type { EstadoSolicitud, Rol } from './tipos';
 
 /** Normaliza texto para comparar sin distinguir mayúsculas ni tildes (igual que fn_normalizar). */
+/** Programas en cuyas listas aparece un docente: los agregados y su programa de origen. */
+export const programasDeDocente = (d: { programaId?: string | null; programaIds?: string[] }): string[] =>
+  [...new Set([...(d.programaIds ?? []), ...(d.programaId ? [d.programaId] : [])])];
+
 export function normalizar(t: string): string {
   return t.normalize('NFD').replace(/[̀-ͯ]/g, '').trim().toLowerCase().replace(/\s+/g, ' ');
 }

@@ -30,6 +30,8 @@ export interface CatalogosRepo {
   eliminar(recurso: Recurso, clave: string): Promise<void>;
   /** Busca duplicados sin distinguir tildes ni mayúsculas (para "crear si no existe"). */
   buscarExistente(recurso: 'asignaturas' | 'docentes', nombre: string, programaId?: string): Promise<any | null>;
+  /** Agrega un docente existente a la lista de un programa (un docente puede estar en varios). */
+  vincularDocente(docenteId: string, programaId: string): Promise<void>;
 }
 
 export interface UsuariosRepo {
