@@ -32,6 +32,8 @@ export interface CatalogosRepo {
   buscarExistente(recurso: 'asignaturas' | 'docentes', nombre: string, programaId?: string): Promise<any | null>;
   /** Agrega un docente existente a la lista de un programa (un docente puede estar en varios). */
   vincularDocente(docenteId: string, programaId: string): Promise<void>;
+  /** Quita un docente de la lista de un programa (no lo elimina). */
+  quitarDocente(docenteId: string, programaId: string): Promise<void>;
 }
 
 export interface UsuariosRepo {

@@ -1,5 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { normalizar, programasDeDocente } from '../dominio/utilidades';
+import { nombreDocente, normalizar, programasDeDocente, type NombreDocente } from '../dominio/utilidades';
 import { repos } from '../data';
 import { ErrorNegocio } from '../data/errores';
 import type { Asignatura, Docente } from '../dominio/tipos';
@@ -32,8 +32,9 @@ export function useCrearCatalogo() {
     }
   };
 
-  const crearDocente = async (programaId: string | undefined, nombre: string): Promise<Opcion> => {
+  const crearDocente = async (programaId: string | undefined, datos: NombreDocente & { correo: string }): Promise<Opcion> => {
     try {
+      const nombre = nombreDocente(datos);
       const n = normalizar(nombre);
       const local = qc.getQueryData<Docente[]>(['catalogo', 'docentes'])?.find((d) => normalizar(d.nombreCompleto) === n);
       const existente = local ?? await repos.catalogos.buscarExistente('docentes', nombre);
@@ -47,7 +48,7 @@ export function useCrearCatalogo() {
         } else avisos.info(`«${existente.nombreCompleto}» ya estaba en este programa: se seleccionó.`);
         return { id: existente.id, etiqueta: existente.nombreCompleto };
       }
-      const nuevo = await repos.catalogos.guardar<Docente>('docentes', { nombreCompleto: nombre.trim(), programaId: programaId ?? null, activo: true }, true);
+      const nuevo = await repos.catalogos.guardar<Docente>('docentes', { ...datos, correo: datos.correo.trim(), nombreCompleto: nombre, programaId: programaId ?? null, activo: true }, true);
       const conPrograma = { ...nuevo, programaIds: programaId ? [programaId] : [] };
       qc.setQueryData<Docente[]>(['catalogo', 'docentes'], (a = []) => [...a, conPrograma]);
       avisos.exito(`Docente «${nuevo.nombreCompleto}» creado.`);

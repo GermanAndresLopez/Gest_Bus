@@ -56,6 +56,10 @@ CREATE TABLE asignatura (
 CREATE TABLE docente (
   id CHAR(36) NOT NULL DEFAULT (UUID()) PRIMARY KEY,
   nombre_completo VARCHAR(200) NOT NULL,
+  primer_nombre VARCHAR(60),
+  segundo_nombre VARCHAR(60),
+  primer_apellido VARCHAR(60),
+  segundo_apellido VARCHAR(60),
   nombre_normalizado VARCHAR(200) NOT NULL UNIQUE,
   identificacion VARCHAR(30),
   correo VARCHAR(150),

@@ -18,7 +18,7 @@ class CatalogoController extends Controller
         'facultades' => ['t' => 'facultad', 'pk' => 'id', 'orden' => 'nombre', 'cols' => ['nombre', 'sigla', 'activo']],
         'programas' => ['t' => 'programa', 'pk' => 'id', 'orden' => 'nombre', 'cols' => ['facultad_id', 'nombre', 'nivel', 'activo']],
         'asignaturas' => ['t' => 'asignatura', 'pk' => 'id', 'orden' => 'nombre', 'cols' => ['programa_id', 'codigo', 'nombre', 'activo']],
-        'docentes' => ['t' => 'docente', 'pk' => 'id', 'orden' => 'nombre_completo', 'cols' => ['nombre_completo', 'identificacion', 'correo', 'programa_id', 'activo']],
+        'docentes' => ['t' => 'docente', 'pk' => 'id', 'orden' => 'nombre_completo', 'cols' => ['nombre_completo', 'primer_nombre', 'segundo_nombre', 'primer_apellido', 'segundo_apellido', 'identificacion', 'correo', 'programa_id', 'activo']],
         'departamentos' => ['t' => 'departamento', 'pk' => 'id', 'orden' => 'nombre', 'cols' => ['nombre', 'region_caribe']],
         'ciudades' => ['t' => 'ciudad', 'pk' => 'id', 'orden' => 'nombre', 'cols' => ['departamento_id', 'nombre']],
         'observaciones' => ['t' => 'observacion_predefinida', 'pk' => 'id', 'orden' => 'orden', 'cols' => ['clave', 'aplica_a', 'texto', 'requiere_valor', 'tipo_valor', 'orden', 'activo']],
@@ -96,6 +96,25 @@ class CatalogoController extends Controller
         return response()->json(['ok' => true]);
     }
 
+    /** Quita un docente de la lista de un programa (no lo elimina: puede estar en otros). */
+    public function desvincularDocente(Request $r, string $id, string $programa): JsonResponse
+    {
+        $a = $this->actor($r);
+        if (!$a->es('admin') && !($a->es('jefe_departamento') && in_array($programa, $a->programas(), true))) {
+            throw new NegocioException('NO_AUTORIZADO', 'Solo puede quitar docentes de sus programas.');
+        }
+        Db::ejecutar('DELETE FROM docente_programa WHERE docente_id = ? AND programa_id = ?', [$id, $programa]);
+        Db::ejecutar('UPDATE docente SET programa_id = NULL WHERE id = ? AND programa_id = ?', [$id, $programa]);
+        return response()->json(null, 204);
+    }
+
+    /** Arma el nombre completo con las cuatro partes (vacío si no vienen partes). @param array<string,mixed> $f */
+    private function nombreDocente(array $f): string
+    {
+        $p = array_filter(array_map(fn ($k) => trim((string) ($f[$k] ?? '')), ['primer_nombre', 'segundo_nombre', 'primer_apellido', 'segundo_apellido']));
+        return implode(' ', $p);
+    }
+
     public function activo(): JsonResponse
     {
         $p = Db::uno('SELECT * FROM periodo_academico WHERE activo = 1');
@@ -142,6 +161,7 @@ class CatalogoController extends Controller
             }
             $dup = Db::uno('SELECT * FROM asignatura WHERE programa_id = ? AND nombre_normalizado = ?', [$fila['programa_id'] ?? null, $fila['nombre_normalizado']]);
         } elseif ($recurso === 'docentes') {
+            $fila['nombre_completo'] = $this->nombreDocente($fila) ?: ($fila['nombre_completo'] ?? '');
             $fila['nombre_normalizado'] = Texto::normalizar($fila['nombre_completo'] ?? '');
             if ($jefeCrea && ($fila['programa_id'] ?? null) !== null && !in_array($fila['programa_id'], $a->programas(), true)) {
                 throw new NegocioException('NO_AUTORIZADO', 'Solo puede crear docentes de sus programas.');
@@ -183,6 +203,9 @@ class CatalogoController extends Controller
         unset($fila[$d['pk']]);
         if ($recurso === 'asignaturas' && isset($fila['nombre'])) {
             $fila['nombre_normalizado'] = Texto::normalizar($fila['nombre']);
+        }
+        if ($recurso === 'docentes' && ($this->nombreDocente($fila) ?: null)) {
+            $fila['nombre_completo'] = $this->nombreDocente($fila);
         }
         if ($recurso === 'docentes' && isset($fila['nombre_completo'])) {
             $fila['nombre_normalizado'] = Texto::normalizar($fila['nombre_completo']);

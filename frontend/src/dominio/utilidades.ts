@@ -1,6 +1,21 @@
 import type { EstadoSolicitud, Rol } from './tipos';
 
 /** Normaliza texto para comparar sin distinguir mayúsculas ni tildes (igual que fn_normalizar). */
+export interface NombreDocente { primerNombre: string; segundoNombre: string; primerApellido: string; segundoApellido: string }
+/** Nombre completo a partir de las cuatro partes. */
+export const nombreDocente = (n: Partial<NombreDocente>): string =>
+  [n.primerNombre, n.segundoNombre, n.primerApellido, n.segundoApellido].map((x) => (x ?? '').trim()).filter(Boolean).join(' ');
+/** Reparte un texto libre en las cuatro partes (1 palabra: nombre; 2: nombre y apellido; 3: nombre, 2.º nombre y apellido; 4 o más: todas). */
+export function partesDeNombre(texto: string): NombreDocente {
+  const t = texto.trim().split(/\s+/).filter(Boolean);
+  const v: NombreDocente = { primerNombre: '', segundoNombre: '', primerApellido: '', segundoApellido: '' };
+  if (t.length === 1) v.primerNombre = t[0];
+  else if (t.length === 2) [v.primerNombre, v.primerApellido] = t;
+  else if (t.length === 3) [v.primerNombre, v.segundoNombre, v.primerApellido] = t;
+  else if (t.length > 3) { [v.primerNombre, v.segundoNombre, v.primerApellido] = t; v.segundoApellido = t.slice(3).join(' '); }
+  return v;
+}
+
 /** Programas en cuyas listas aparece un docente: los agregados y su programa de origen. */
 export const programasDeDocente = (d: { programaId?: string | null; programaIds?: string[] }): string[] =>
   [...new Set([...(d.programaIds ?? []), ...(d.programaId ? [d.programaId] : [])])];

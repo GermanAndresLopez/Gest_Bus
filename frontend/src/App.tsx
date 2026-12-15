@@ -28,6 +28,7 @@ import Auditoria from './paginas/admin/Auditoria';
 
 // Páginas pesadas (FullCalendar, ExcelJS) se cargan bajo demanda.
 const CalendarioFlota = lazy(() => import('./paginas/flota/CalendarioFlota'));
+const Docentes = lazy(() => import('./paginas/docentes/Docentes'));
 const Reportes = lazy(() => import('./paginas/reportes/Reportes'));
 const PaginaEstadisticas = lazy(() => import('./paginas/estadisticas/PaginaEstadisticas'));
 
@@ -83,6 +84,9 @@ export default function App() {
             {/* Estadísticas: Vicerrectoría ve todo; el jefe de departamento solo sus programas (RLS + filtro). */}
             <Route element={<RutaProtegida roles={['jefe_departamento', 'vicerrectoria', 'admin']} />}>
               <Route path="/estadisticas" element={<PaginaEstadisticas />} />
+            </Route>
+            <Route element={<RutaProtegida roles={['jefe_departamento']} />}>
+              <Route path="/docentes" element={<Docentes />} />
             </Route>
             {/* Reportes descargables (Excel/PDF): solo Vicerrectoría y administración. */}
             <Route element={<RutaProtegida roles={['vicerrectoria', 'admin']} />}>

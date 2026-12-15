@@ -22,6 +22,7 @@ import { Campo } from '../../componentes/Campo';
 import { Cargando, EncabezadoPagina, Seccion } from '../../componentes/Comunes';
 import { OpcionCaja } from '../../componentes/OpcionCaja';
 import { SelectSimple } from '../../componentes/SelectSimple';
+import { AgregarDocente } from '../../componentes/DialogoDocente';
 import { SelectorMultiple, SelectorUnico, SelectorUnicoCrear } from '../../componentes/Selectores';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
@@ -42,7 +43,7 @@ export default function FormularioTutoria() {
   const navegar = useNavigate();
   const qc = useQueryClient();
   const avisos = useAvisos();
-  const { crearAsignatura, crearDocente } = useCrearCatalogo();
+  const { crearAsignatura } = useCrearCatalogo();
   const [errorServidor, setErrorServidor] = useState<string | null>(null);
   const duracionManual = useRef(false);
 
@@ -138,6 +139,7 @@ export default function FormularioTutoria() {
     .map((d) => ({ id: d.id, etiqueta: d.nombreCompleto }));
 
   return (
+    <>
     <form onSubmit={enviar} noValidate>
       <EncabezadoPagina titulo={editando ? 'Editar tutoría o supervisión' : 'Nueva tutoría o supervisión'} subtitulo={periodo ? `Periodo académico ${periodo.nombre}` : undefined} />
       <div className="grid max-w-4xl gap-6">
@@ -155,9 +157,11 @@ export default function FormularioTutoria() {
             <SelectorUnicoCrear label="Asignatura" requerido opciones={opcionesAsig} valor={v.asignaturaId} deshabilitado={!v.programaId}
               onChange={(a) => setValue('asignaturaId', a, { shouldValidate: true })} onCrear={(n) => crearAsignatura(v.programaId, n)}
               error={!!errors.asignaturaId} ayuda={errors.asignaturaId?.message ?? (v.programaId ? undefined : 'Seleccione primero el programa.')} />
-            <SelectorUnicoCrear label="Docente tutor o supervisor" requerido opciones={opcionesDoc} valor={v.docenteId}
-              onChange={(d) => setValue('docenteId', d, { shouldValidate: true })} onCrear={(n) => crearDocente(v.programaId, n)}
+            <SelectorUnico label="Docente tutor o supervisor" requerido opciones={opcionesDoc} valor={v.docenteId}
+              onChange={(d) => setValue('docenteId', d, { shouldValidate: true })}
               error={!!errors.docenteId} ayuda={errors.docenteId?.message} />
+            <AgregarDocente programaId={v.programaId} deshabilitado={!v.programaId}
+              onCreado={(o) => setValue('docenteId', o.id, { shouldValidate: true })} />
             <SelectorMultiple label="Ciudad(es)" requerido opciones={ciudades.map((c) => ({ id: c.id, etiqueta: c.nombre }))} valor={v.ciudades}
               onChange={(ids) => setValue('ciudades', ids, { shouldValidate: true })} error={!!errors.ciudades} ayuda={errors.ciudades?.message} />
             <Campo label="Lugar de tutoría o supervisión" ayuda="Empresa o institución." requerido error={errors.lugar?.message}>
@@ -230,5 +234,6 @@ export default function FormularioTutoria() {
         </div>
       </div>
     </form>
+    </>
   );
 }

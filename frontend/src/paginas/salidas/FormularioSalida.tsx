@@ -22,6 +22,7 @@ import { Campo } from '../../componentes/Campo';
 import { Cargando, EncabezadoPagina, Seccion } from '../../componentes/Comunes';
 import { OpcionCaja } from '../../componentes/OpcionCaja';
 import { InfoRuta, SelectorLugar } from '../../componentes/SelectorLugar';
+import { AgregarDocente } from '../../componentes/DialogoDocente';
 import { SelectorMultiple, SelectorMultipleCrear } from '../../componentes/Selectores';
 import { SelectorUbicacion } from '../../componentes/SelectorUbicacion';
 import { Alert, AlertDescription } from '@/components/ui/alert';
@@ -46,7 +47,7 @@ export default function FormularioSalida() {
   const navegar = useNavigate();
   const qc = useQueryClient();
   const avisos = useAvisos();
-  const { crearAsignatura, crearDocente } = useCrearCatalogo();
+  const { crearAsignatura } = useCrearCatalogo();
   const [errorServidor, setErrorServidor] = useState<string | null>(null);
   const [opCiudad, setOpCiudad] = useState<OpcionCiudad | null>(null);
   const [creandoCiudad, setCreandoCiudad] = useState(false);
@@ -210,6 +211,7 @@ export default function FormularioSalida() {
   }
 
   return (
+    <>
     <form onSubmit={enviar} noValidate>
       <EncabezadoPagina
         titulo={editando ? 'Editar salida de práctica' : 'Nueva salida de práctica'}
@@ -237,10 +239,11 @@ export default function FormularioSalida() {
               onChange={(ids) => setValue('asignaturas', ids, { shouldValidate: true })}
               onCrear={(n) => crearAsignatura(programasSel[0], n)}
               error={!!errors.asignaturas} ayuda={errors.asignaturas?.message ?? (programasSel.length ? undefined : 'Seleccione primero el programa.')} />
-            <SelectorMultipleCrear label="Docente(s) tutor(es)" requerido opciones={opcionesDoc} valor={v.docentes}
+            <SelectorMultiple label="Docente(s) tutor(es)" requerido opciones={opcionesDoc} valor={v.docentes}
               onChange={(ids) => setValue('docentes', ids, { shouldValidate: true })}
-              onCrear={(n) => crearDocente(programasSel[0], n)}
               error={!!errors.docentes} ayuda={errors.docentes?.message} />
+            <AgregarDocente programaId={programasSel[0]} deshabilitado={programasSel.length === 0}
+              onCreado={(o) => setValue('docentes', [...new Set([...getValues('docentes'), o.id])], { shouldValidate: true })} />
             <Campo label="Número de estudiantes" requerido error={errors.numEstudiantes?.message}>
               <Input type="number" inputMode="numeric" min={1} {...register('numEstudiantes')} />
             </Campo>
@@ -336,5 +339,6 @@ export default function FormularioSalida() {
         </div>
       </div>
     </form>
+    </>
   );
 }

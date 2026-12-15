@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Pencil, Plus, Search, Trash2 } from 'lucide-react';
 import { repos } from '../../data';
 import type { Recurso } from '../../dominio/tipos';
-import { normalizar } from '../../dominio/utilidades';
+import { nombreDocente, normalizar } from '../../dominio/utilidades';
 import { useAvisos } from '../../componentes/Avisos';
 import { BotonIcono } from '../../componentes/BotonIcono';
 import { Campo } from '../../componentes/Campo';
@@ -52,9 +52,12 @@ const CONFIGS: Config[] = [
     { nombre: 'nombre', etiqueta: 'Nombre', tipo: 'texto', requerido: true },
     { nombre: 'activo', etiqueta: 'Activa', tipo: 'booleano', defecto: true }] },
   { recurso: 'docentes', titulo: 'Docentes', pk: 'id', ayuda: 'Pendiente institucional: cargar el listado oficial de docentes.', campos: [
-    { nombre: 'nombreCompleto', etiqueta: 'Nombre completo', tipo: 'texto', requerido: true },
+    { nombre: 'primerNombre', etiqueta: 'Primer nombre', tipo: 'texto', requerido: true },
+    { nombre: 'segundoNombre', etiqueta: 'Segundo nombre', tipo: 'texto' },
+    { nombre: 'primerApellido', etiqueta: 'Primer apellido', tipo: 'texto', requerido: true },
+    { nombre: 'segundoApellido', etiqueta: 'Segundo apellido', tipo: 'texto' },
     { nombre: 'identificacion', etiqueta: 'Identificación', tipo: 'texto' },
-    { nombre: 'correo', etiqueta: 'Correo', tipo: 'texto' },
+    { nombre: 'correo', etiqueta: 'Correo institucional', tipo: 'texto', requerido: true },
     { nombre: 'programaId', etiqueta: 'Programa (opcional)', tipo: 'seleccion', fuente: { recurso: 'programas', etiqueta: 'nombre' } },
     { nombre: 'activo', etiqueta: 'Activo', tipo: 'booleano', defecto: true }] },
   { recurso: 'departamentos', titulo: 'Departamentos', pk: 'id', ayuda: 'Marque "Región Caribe" para los departamentos de la región: fuera de ella se exige conductor adicional.', campos: [
@@ -118,6 +121,7 @@ function CatalogoCrud({ config }: { config: Config }) {
         if (c.tipo === 'numero' && datos[c.nombre] !== '' && datos[c.nombre] != null) datos[c.nombre] = Number(datos[c.nombre]);
         if (c.tipo === 'seleccion' && c.nombre === 'diaSemana') datos[c.nombre] = Number(datos[c.nombre]);
       }
+      if (config.recurso === 'docentes') datos.nombreCompleto = nombreDocente(datos);
       if (config.recurso === 'observaciones') datos.requiereValor = !!datos.tipoValor;
       return repos.catalogos.guardar(config.recurso, datos, esNuevo);
     },
@@ -146,6 +150,8 @@ function CatalogoCrud({ config }: { config: Config }) {
 
   const celda = (c: CampoCfg, f: Record<string, any>) => {
     const v = f[c.nombre];
+    // Docentes anteriores a la separación del nombre: se muestra su nombre completo en la primera columna.
+    if (config.recurso === 'docentes' && c.nombre === 'primerNombre' && !v) return f.nombreCompleto;
     if (c.tipo === 'booleano') return v ? 'Sí' : 'No';
     if (c.tipo === 'hora') return String(v ?? '').slice(0, 5);
     if (c.opciones || c.fuente) return etiquetaOpcion(c, v);

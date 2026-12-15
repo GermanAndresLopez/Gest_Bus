@@ -1,5 +1,5 @@
 import type { LucideIcon } from 'lucide-react';
-import { Armchair, BarChart3, FileDown, Bus, CalendarDays, ClipboardCheck, FileText, Folders, GraduationCap, History, House, Users, Warehouse } from 'lucide-react';
+import { Armchair, UserRound, BarChart3, FileDown, Bus, CalendarDays, ClipboardCheck, FileText, Folders, GraduationCap, History, House, Users, Warehouse } from 'lucide-react';
 import type { Rol } from '../../dominio/tipos';
 
 export type Grupo = 'Inicio' | 'Solicitudes' | 'Flota' | 'Reportes' | 'Administración';
@@ -19,6 +19,7 @@ export const ENLACES: Enlace[] = [
   { a: '/aprobaciones', texto: 'Bandeja de aprobación', corto: 'Bandeja', icono: ClipboardCheck, roles: ['vicerrectoria'], grupo: 'Solicitudes' },
   { a: '/salidas', texto: 'Salidas de práctica', corto: 'Salidas', icono: Bus, roles: TODOS, grupo: 'Solicitudes' },
   { a: '/tutorias', texto: 'Tutorías y supervisiones', corto: 'Tutorías', icono: GraduationCap, roles: ['jefe_departamento', 'vicerrectoria', 'admin'], grupo: 'Solicitudes' },
+  { a: '/docentes', texto: 'Docentes', icono: UserRound, roles: ['jefe_departamento'], grupo: 'Solicitudes' },
   { a: '/flota', texto: 'Calendario de flota', corto: 'Calendario', icono: CalendarDays, roles: TODOS, grupo: 'Flota' },
   { a: '/flota/vehiculos', texto: 'Vehículos y bloqueos', corto: 'Vehículos', icono: Warehouse, roles: ['servicios_generales', 'admin'], grupo: 'Flota' },
   { a: '/flota/reservas', texto: 'Reservas de Servicios Generales', corto: 'Reservas', icono: Armchair, roles: ['servicios_generales', 'vicerrectoria', 'admin'], grupo: 'Flota' },

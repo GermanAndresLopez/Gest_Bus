@@ -2,7 +2,7 @@ import type { CatalogosRepo, UsuariosRepo, AuditoriaRepo } from '../contratos';
 import type { Recurso, RegistroAuditoria, Usuario } from '../../dominio/tipos';
 import { aCamel, aSnake, normalizar } from '../../dominio/utilidades';
 import { aErrorNegocio, ErrorNegocio } from '../errores';
-import { supabase, ok } from './cliente';
+import { supabase, ok, rpc } from './cliente';
 
 const TABLAS: Record<Recurso, { tabla: string; pk: string; orden: string }> = {
   periodos: { tabla: 'periodo_academico', pk: 'id', orden: 'nombre' },
@@ -83,6 +83,10 @@ export const catalogosSupabase: CatalogosRepo = {
   async vincularDocente(docenteId, programaId) {
     const { error } = await supabase.from('docente_programa').insert({ docente_id: docenteId, programa_id: programaId });
     if (error && error.code !== '23505') throw aErrorNegocio(error); // 23505: ya estaba en la lista
+  },
+
+  async quitarDocente(docenteId, programaId) {
+    await rpc('fn_quitar_docente_programa', { p_docente: docenteId, p_programa: programaId });
   },
 
   async buscarExistente(recurso, nombre, programaId) {
