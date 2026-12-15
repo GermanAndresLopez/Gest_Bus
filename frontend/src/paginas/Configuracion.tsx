@@ -106,25 +106,61 @@ export default function Configuracion() {
     <>
       <EncabezadoPagina titulo="Configuración" subtitulo="Se guarda en este dispositivo y se aplica al instante." />
       <div className="escalonado grid gap-5 lg:grid-cols-12">
-        {/* Perfil */}
-        <Card className={cn(TARJETA, 'p-3 lg:col-span-4')}>
-          <div className="relative h-28 overflow-hidden rounded-2xl bg-primary" aria-hidden>
-            <span className="absolute -right-6 -top-10 size-40 rounded-full bg-primary-foreground/10" />
-            <span className="absolute -bottom-16 left-10 size-44 rounded-full bg-primary-foreground/10" />
-            <span className="absolute right-24 top-8 size-10 rounded-full bg-primary-foreground/15" />
+        <h2 className="text-sm font-semibold text-muted-foreground lg:col-span-12">Personal</h2>
+
+        {/* Perfil + datos: una sola tarjeta compacta */}
+        <Card className={cn(TARJETA, 'p-3 lg:col-span-8')}>
+          <div className="relative h-14 overflow-hidden rounded-2xl bg-primary" aria-hidden>
+            <span className="absolute -right-6 -top-10 size-32 rounded-full bg-primary-foreground/10" />
+            <span className="absolute -bottom-14 left-24 size-32 rounded-full bg-primary-foreground/10" />
           </div>
-          <div className="-mt-10 flex flex-col items-center px-3 pb-3 text-center">
-            <Avatar className="size-20 ring-4 ring-card"><AvatarFallback className="bg-secondary text-xl font-semibold text-primary">{iniciales(usuario?.nombre)}</AvatarFallback></Avatar>
-            <h2 className="mt-3 text-lg font-semibold">{usuario?.nombre}</h2>
-            <p className="text-sm text-muted-foreground">{usuario && ETIQUETA_ROL[usuario.rol]}</p>
-            <dl className="mt-5 grid w-full grid-cols-3 gap-2">
-              {[[String(usuario?.programas.length ?? 0), 'Programas'], [periodo?.nombre ?? '—', 'Periodo'], [textoActual.t, 'Texto']].map(([v, e]) => (
-                <div key={e} className="min-w-0"><dd className="truncate text-lg font-semibold tabular-nums">{v}</dd><dt className="text-xs text-muted-foreground">{e}</dt></div>
-              ))}
-            </dl>
+          <div className="px-3 pb-2">
+            <div className="flex items-end gap-3">
+              <Avatar className="relative -mt-7 size-16 shrink-0 ring-4 ring-card"><AvatarFallback className="bg-secondary text-lg font-semibold text-primary">{iniciales(usuario?.nombre)}</AvatarFallback></Avatar>
+              <div className="min-w-0 flex-1 pt-2">
+                <h2 className="truncate text-lg font-semibold leading-tight">{usuario?.nombre}</h2>
+                <p className="text-sm text-muted-foreground">{usuario && ETIQUETA_ROL[usuario.rol]}</p>
+              </div>
+              {!editando && <Button variant="secondary" size="sm" onClick={empezar}><Pencil />Editar</Button>}
+            </div>
+            {editando ? (
+              <form onSubmit={guardar} className="mt-4 grid gap-4" noValidate>
+                <p className="text-sm text-muted-foreground">Corrija su nombre o su correo. Con el correo nuevo iniciará sesión desde ahora.</p>
+                {error && <Alert variant="destructive"><AlertDescription>{error}</AlertDescription></Alert>}
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <Campo label="Nombre" requerido><Input value={nombre} onChange={(e) => setNombre(e.target.value)} autoComplete="name" maxLength={150} autoFocus /></Campo>
+                  <Campo label="Correo" requerido><Input type="email" value={correo} onChange={(e) => setCorreo(e.target.value)} autoComplete="email" maxLength={150} /></Campo>
+                </div>
+                <div className="flex justify-end gap-2">
+                  <Button type="button" variant="outline" onClick={() => setEditando(false)} disabled={guardando}><X />Cancelar</Button>
+                  <Button type="submit" disabled={guardando}><Check />{guardando ? 'Guardando…' : 'Guardar'}</Button>
+                </div>
+              </form>
+            ) : (
+              <>
+                <div className="mt-4 grid gap-2 sm:grid-cols-2">
+                  <Dato etiqueta="Correo" valor={usuario?.correo ?? '—'} />
+                  <Dato etiqueta="Estado" valor={usuario?.activo ? 'Activo' : 'Inactivo'} />
+                  <Dato etiqueta="Programas" valor={propios.length ? propios.join(', ') : 'Todos los programas'} />
+                  <Dato etiqueta="Periodo activo" valor={periodo?.nombre ?? '—'} />
+                </div>
+                <p className="mt-3 text-xs text-muted-foreground">Puede corregir su nombre y su correo; el rol y los programas los cambia un administrador.</p>
+              </>
+            )}
           </div>
         </Card>
 
+        {/* Cuenta */}
+        <Card className={cn(TARJETA, 'p-5 lg:col-span-4')}>
+          <h2 className="text-lg font-semibold">Cuenta</h2>
+          <p className="mb-4 mt-0.5 text-sm text-muted-foreground">Seguridad y sesión en este dispositivo.</p>
+          <div className="grid gap-2">
+            <FilaAccion icono={KeyRound} titulo="Cambiar contraseña" descripcion="Actualice su clave de acceso." a="/cuenta" />
+            <FilaAccion icono={LogOut} titulo="Cerrar sesión" descripcion="Salir de este dispositivo." onClick={() => void cerrarSesion()} />
+          </div>
+        </Card>
+
+        <h2 className="mt-1 text-sm font-semibold text-muted-foreground lg:col-span-12">Preferencias</h2>
         {/* Tema */}
         <Card className={cn(TARJETA, 'lg:col-span-4')}>
           <Cabecera icono={Palette} titulo="Apariencia" descripcion="Claro, oscuro o el mismo que use su dispositivo." />
@@ -153,48 +189,6 @@ export default function Configuracion() {
               </ToggleGroup>
             </div>
           </div>
-        </Card>
-
-        {/* Cuenta */}
-        <Card className={cn(TARJETA, 'lg:col-span-4')}>
-          <h2 className="text-lg font-semibold">Cuenta</h2>
-          <p className="mb-5 mt-1 text-sm text-muted-foreground">Seguridad y sesión en este dispositivo.</p>
-          <div className="grid gap-3">
-            <FilaAccion icono={KeyRound} titulo="Cambiar contraseña" descripcion="Actualice su clave de acceso." a="/cuenta" />
-            <FilaAccion icono={LogOut} titulo="Cerrar sesión" descripcion="Salir de este dispositivo." onClick={() => void cerrarSesion()} />
-          </div>
-        </Card>
-
-        {/* Información general */}
-        <Card className={cn(TARJETA, 'lg:col-span-4')}>
-          <div className="flex items-start justify-between gap-3">
-            <h2 className="text-lg font-semibold">Información general</h2>
-            {!editando && <Button variant="secondary" size="sm" onClick={empezar}><Pencil />Editar</Button>}
-          </div>
-          {editando ? (
-            <form onSubmit={guardar} className="mt-4 grid gap-4" noValidate>
-              <p className="text-sm text-muted-foreground">Corrija su nombre o su correo. Con el correo nuevo iniciará sesión desde ahora.</p>
-              {error && <Alert variant="destructive"><AlertDescription>{error}</AlertDescription></Alert>}
-              <Campo label="Nombre" requerido><Input value={nombre} onChange={(e) => setNombre(e.target.value)} autoComplete="name" maxLength={150} autoFocus /></Campo>
-              <Campo label="Correo" requerido><Input type="email" value={correo} onChange={(e) => setCorreo(e.target.value)} autoComplete="email" maxLength={150} /></Campo>
-              <div className="flex justify-end gap-2">
-                <Button type="button" variant="outline" onClick={() => setEditando(false)} disabled={guardando}><X />Cancelar</Button>
-                <Button type="submit" disabled={guardando}><Check />{guardando ? 'Guardando…' : 'Guardar'}</Button>
-              </div>
-            </form>
-          ) : (
-            <>
-              <p className="mb-5 mt-1 text-sm text-muted-foreground">Los datos con los que figura en el sistema. Puede corregir su nombre y su correo; el rol y los programas los cambia un administrador.</p>
-              <div className="grid grid-cols-2 gap-3">
-                <div className="col-span-2"><Dato etiqueta="Nombre" valor={usuario?.nombre ?? '—'} /></div>
-                <div className="col-span-2"><Dato etiqueta="Correo" valor={usuario?.correo ?? '—'} /></div>
-                <Dato etiqueta="Rol" valor={usuario ? ETIQUETA_ROL[usuario.rol] : '—'} />
-                <Dato etiqueta="Estado" valor={usuario?.activo ? 'Activo' : 'Inactivo'} />
-                <div className="col-span-2"><Dato etiqueta="Programas" valor={propios.length ? propios.join(', ') : 'Todos los programas'} /></div>
-                <div className="col-span-2"><Dato etiqueta="Periodo activo" valor={periodo?.nombre ?? '—'} /></div>
-              </div>
-            </>
-          )}
         </Card>
 
         {/* Accesibilidad */}

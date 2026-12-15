@@ -15,6 +15,8 @@ export interface AuthRepo {
   cambiarPassword(nueva: string, actual?: string): Promise<void>;
   /** El propio usuario corrige su nombre y su correo. Devuelve el usuario ya actualizado. */
   actualizarPerfil(datos: { nombre: string; correo: string }): Promise<Usuario>;
+  /** Guarda las preferencias de la cuenta (tema, texto, accesibilidad) para cualquier dispositivo. */
+  guardarPreferencias(prefs: { tema: string; texto: string; sinMovimiento: boolean; daltonismo: boolean }): Promise<void>;
   /** Avisa cuando cambia la sesión. Devuelve la función para cancelar. */
   alCambiarSesion(cb: (evento: 'cerrada' | 'recuperacion' | 'activa') => void): () => void;
 }

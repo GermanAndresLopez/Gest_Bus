@@ -3,8 +3,9 @@ import type { Usuario } from '../../dominio/tipos';
 import { ErrorNegocio, aErrorNegocio } from '../errores';
 import { supabase, ok, rpc } from './cliente';
 
+// select('*'): si la columna de preferencias aún no existe (migración sin aplicar), el inicio de sesión sigue funcionando.
 async function cargarUsuario(id: string): Promise<Usuario> {
-  const perfil = ok(await supabase.from('perfil').select('id,nombre,correo,rol,activo').eq('id', id).single()) as any;
+  const perfil = ok(await supabase.from('perfil').select('*').eq('id', id).single()) as any;
   const progs = ok(await supabase.from('usuario_programa').select('programa_id').eq('usuario_id', id));
   return {
     id: perfil.id,
@@ -13,6 +14,7 @@ async function cargarUsuario(id: string): Promise<Usuario> {
     rol: perfil.rol,
     activo: perfil.activo,
     programas: (progs ?? []).map((p: any) => p.programa_id),
+    preferencias: perfil.preferencias ?? null,
   };
 }
 
@@ -52,6 +54,10 @@ export const authSupabase: AuthRepo = {
     const { data } = await supabase.auth.getUser();
     if (!data.user) throw new ErrorNegocio('AUTH', 'Su sesión expiró. Inicie sesión de nuevo.');
     return cargarUsuario(data.user.id);
+  },
+
+  async guardarPreferencias(prefs) {
+    await rpc('fn_guardar_mis_preferencias', { p_preferencias: prefs });
   },
 
   async cambiarPassword(nueva, actual) {

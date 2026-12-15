@@ -21,12 +21,19 @@ function datosRecuperacion(): { token: string; correo: string } | null {
   return token && correo ? { token, correo } : null;
 }
 
+/** El API guarda las preferencias como texto JSON: aquí pasan a objeto. */
+function aUsuario(crudo: unknown): Usuario {
+  const u = aCamel<Usuario>(crudo);
+  if (typeof u.preferencias === 'string') { try { u.preferencias = JSON.parse(u.preferencias); } catch { u.preferencias = null; } }
+  return u;
+}
+
 const authPhp: AuthRepo = {
   async iniciarSesion(correo, password) {
     const r = await api<{ token: string; usuario: unknown }>('POST', '/auth/login', { correo, password });
     sesion.guardar(r.token);
     sesion.avisar('activa');
-    return aCamel<Usuario>(r.usuario);
+    return aUsuario(r.usuario);
   },
   async cerrarSesion() {
     try { await api('POST', '/auth/logout'); } catch { /* el token pudo haber vencido */ }
@@ -35,7 +42,7 @@ const authPhp: AuthRepo = {
   async usuarioActual() {
     if (!sesion.token()) return null;
     try {
-      const u = aCamel<Usuario>(await api('GET', '/auth/me'));
+      const u = aUsuario(await api('GET', '/auth/me'));
       return u.activo ? u : null;
     } catch (e) {
       if (e instanceof ErrorNegocio && (e.codigo === 'AUTH' || e.codigo === 'NO_AUTORIZADO')) { sesion.borrar(); return null; }
@@ -46,7 +53,11 @@ const authPhp: AuthRepo = {
     await api('POST', '/auth/recuperar', { correo });
   },
   async actualizarPerfil(datos) {
-    return aCamel<Usuario>(await api('PUT', '/auth/perfil', datos));
+    return aUsuario(await api('PUT', '/auth/perfil', datos));
+  },
+  async guardarPreferencias(prefs) {
+    // Se envía como texto para que la conversión a snake_case no cambie los nombres de las claves.
+    await api('PUT', '/auth/preferencias', { preferencias: JSON.stringify(prefs) });
   },
   async cambiarPassword(nueva, actual) {
     if (actual) {

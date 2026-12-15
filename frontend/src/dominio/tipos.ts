@@ -15,6 +15,8 @@ export interface Usuario {
   rol: Rol;
   activo: boolean;
   programas: string[]; // ids de programa
+  /** Preferencias de la cuenta (tema, texto, accesibilidad); null si nunca las guardó. */
+  preferencias?: { tema?: 'claro' | 'oscuro' | 'sistema'; texto?: 'normal' | 'grande' | 'extra'; sinMovimiento?: boolean; daltonismo?: boolean } | null;
 }
 
 // ---------- Catálogos ----------

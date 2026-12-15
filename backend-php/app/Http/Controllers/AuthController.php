@@ -18,6 +18,7 @@ class AuthController extends Controller
     {
         return [
             'id' => $u->id, 'nombre' => $u->nombre, 'correo' => $u->correo, 'rol' => $u->rol, 'activo' => (bool) $u->activo,
+            'preferencias' => $u->preferencias,
             'programas' => array_column(Db::select('SELECT programa_id FROM usuario_programa WHERE usuario_id = ?', [$u->id]), 'programa_id'),
         ];
     }
@@ -108,6 +109,22 @@ class AuthController extends Controller
         $u->correo = $correo;
         $u->save();
         Auditoria::registrar($this->actor($r), 'UPDATE', 'usuarios', (string) $u->id, $antes, ['nombre' => $nombre, 'correo' => $correo]);
+        return response()->json(self::usuarioArray($u));
+    }
+
+    /** El propio usuario guarda sus preferencias de apariencia y accesibilidad (se aplican en cualquier dispositivo). */
+    public function guardarPreferencias(Request $r): JsonResponse
+    {
+        $u = $r->user();
+        $p = json_decode((string) $r->input('preferencias'), true);
+        if (!is_array($p)
+            || !in_array($p['tema'] ?? null, ['claro', 'oscuro', 'sistema'], true)
+            || !in_array($p['texto'] ?? null, ['normal', 'grande', 'extra'], true)
+            || !is_bool($p['sinMovimiento'] ?? null) || !is_bool($p['daltonismo'] ?? null)) {
+            throw new NegocioException('VALIDACION', 'Las preferencias no son válidas.');
+        }
+        $u->preferencias = json_encode(['tema' => $p['tema'], 'texto' => $p['texto'], 'sinMovimiento' => $p['sinMovimiento'], 'daltonismo' => $p['daltonismo']]);
+        $u->save();
         return response()->json(self::usuarioArray($u));
     }
 }

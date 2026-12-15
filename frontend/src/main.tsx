@@ -6,6 +6,7 @@ import './index.css';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { PreferenciasProvider } from './contexto/Preferencias';
 import { AuthProvider } from './auth/AuthContext';
+import SincronizarPreferencias from './contexto/SincronizarPreferencias';
 import { AvisosProvider } from './componentes/Avisos';
 import App from './App';
 
@@ -21,7 +22,9 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
           <TooltipProvider delayDuration={300}>
             <AvisosProvider>
               <AuthProvider>
-                <App />
+                <SincronizarPreferencias>
+                  <App />
+                </SincronizarPreferencias>
               </AuthProvider>
             </AvisosProvider>
           </TooltipProvider>
