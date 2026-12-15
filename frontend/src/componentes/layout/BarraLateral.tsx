@@ -7,6 +7,16 @@ import {
 } from '@/components/ui/sidebar';
 import { enlacesDe, GRUPOS, rutaActiva } from './navegacion';
 
+/* Ítem: al pasar el cursor por cualquier parte de la opción el ícono crece y se pinta de verde; la activa conserva ese estado,
+   sin fondo oscuro ni borde, solo con una sombra suave. Todo en 300 ms. */
+const ITEM = [
+  'h-11 fine:h-8 transition-all duration-300 ease-in-out',
+  '[&>svg]:transition-all [&>svg]:duration-300 [&>svg]:ease-in-out',
+  '[&:hover>svg]:scale-125 [&:hover>svg]:text-primary',
+  'data-[active=true]:rounded-xl data-[active=true]:bg-transparent data-[active=true]:font-semibold data-[active=true]:text-primary data-[active=true]:shadow-md data-[active=true]:hover:bg-transparent',
+  '[&[data-active=true]>svg]:scale-125 [&[data-active=true]>svg]:text-primary',
+].join(' ');
+
 /** Menú lateral oficial de shadcn: colapsable a íconos en escritorio; en móvil es la hoja que abre «Más». */
 export default function BarraLateral() {
   const { usuario } = useAuth();
@@ -43,7 +53,7 @@ export default function BarraLateral() {
               <SidebarMenu>
                 {items.map((e) => (
                   <SidebarMenuItem key={e.a}>
-                    <SidebarMenuButton asChild isActive={activa === e.a} tooltip={e.texto} className="h-11 fine:h-8 relative data-[active=true]:font-semibold data-[active=true]:text-primary data-[active=true]:before:absolute data-[active=true]:before:-left-2 data-[active=true]:before:top-2 data-[active=true]:before:bottom-2 data-[active=true]:before:w-[3px] data-[active=true]:before:rounded-full data-[active=true]:before:bg-primary">
+                    <SidebarMenuButton asChild isActive={activa === e.a} tooltip={e.texto} className={ITEM}>
                       <Link to={e.a} onClick={() => setOpenMobile(false)} aria-current={activa === e.a ? 'page' : undefined}>
                         <e.icono />
                         <span>{e.texto}</span>
