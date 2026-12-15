@@ -45,6 +45,7 @@ export default function FormularioTutoria() {
   const avisos = useAvisos();
   const { crearAsignatura } = useCrearCatalogo();
   const [errorServidor, setErrorServidor] = useState<string | null>(null);
+  const [agregandoDocente, setAgregandoDocente] = useState(false);
   const duracionManual = useRef(false);
 
   const { periodo } = usePeriodoActivo();
@@ -158,10 +159,13 @@ export default function FormularioTutoria() {
               onChange={(a) => setValue('asignaturaId', a, { shouldValidate: true })} onCrear={(n) => crearAsignatura(v.programaId, n)}
               error={!!errors.asignaturaId} ayuda={errors.asignaturaId?.message ?? (v.programaId ? undefined : 'Seleccione primero el programa.')} />
             <SelectorUnico label="Docente tutor o supervisor" requerido opciones={opcionesDoc} valor={v.docenteId}
+              accion={<button type="button" disabled={!v.programaId} onClick={() => setAgregandoDocente((x) => !x)} className="text-sm font-medium text-primary hover:underline disabled:opacity-50 disabled:no-underline">{agregandoDocente ? 'Cancelar' : 'Agregar docente'}</button>}
               onChange={(d) => setValue('docenteId', d, { shouldValidate: true })}
               error={!!errors.docenteId} ayuda={errors.docenteId?.message} />
-            <AgregarDocente programaId={v.programaId} deshabilitado={!v.programaId}
-              onCreado={(o) => setValue('docenteId', o.id, { shouldValidate: true })} />
+            <div className="col-span-full empty:hidden">
+              <AgregarDocente programaId={v.programaId} abierto={agregandoDocente} onCerrar={() => setAgregandoDocente(false)}
+                onCreado={(o) => setValue('docenteId', o.id, { shouldValidate: true })} />
+            </div>
             <SelectorMultiple label="Ciudad(es)" requerido opciones={ciudades.map((c) => ({ id: c.id, etiqueta: c.nombre }))} valor={v.ciudades}
               onChange={(ids) => setValue('ciudades', ids, { shouldValidate: true })} error={!!errors.ciudades} ayuda={errors.ciudades?.message} />
             <Campo label="Lugar de tutoría o supervisión" ayuda="Empresa o institución." requerido error={errors.lugar?.message}>

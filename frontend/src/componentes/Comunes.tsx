@@ -111,6 +111,8 @@ interface DialogoProps {
   etiquetaComentario?: string;
   comentarioObligatorio?: boolean;
   textoConfirmar?: string;
+  /** Texto del botón que cierra sin confirmar (por defecto «Cancelar»). */
+  textoCancelar?: string;
   colorConfirmar?: 'primary' | 'error' | 'warning';
   ocupado?: boolean;
   onCancelar: () => void;
@@ -121,7 +123,7 @@ const VARIANTE_CONFIRMAR = { primary: 'default', error: 'destructive', warning: 
 
 export function DialogoConfirmar({
   abierto, titulo, mensaje, pideComentario, etiquetaComentario = 'Comentario', comentarioObligatorio = true,
-  textoConfirmar = 'Confirmar', colorConfirmar = 'primary', ocupado, onCancelar, onConfirmar,
+  textoConfirmar = 'Confirmar', textoCancelar = 'Cancelar', colorConfirmar = 'primary', ocupado, onCancelar, onConfirmar,
 }: DialogoProps) {
   const [comentario, setComentario] = useState('');
   const invalido = !!pideComentario && comentarioObligatorio && !comentario.trim();
@@ -139,7 +141,7 @@ export function DialogoConfirmar({
           </div>
         )}
         <DialogFooter>
-          <Button variant="ghost" onClick={onCancelar} disabled={ocupado}>Cancelar</Button>
+          <Button variant="ghost" onClick={onCancelar} disabled={ocupado}>{textoCancelar}</Button>
           <Button
             variant={VARIANTE_CONFIRMAR[colorConfirmar]} disabled={invalido || ocupado}
             onClick={() => { onConfirmar(comentario.trim()); setComentario(''); }}

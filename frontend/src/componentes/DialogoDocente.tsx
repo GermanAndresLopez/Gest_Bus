@@ -37,15 +37,14 @@ function CamposDocente({ datos, setDatos, intento, alEnter }: { datos: Datos; se
   );
 }
 
-/** Panel dentro del formulario: «¿No está en la lista?» abre los campos del docente y, al agregarlo, queda seleccionado. */
-export function AgregarDocente({ programaId, deshabilitado, onCreado }: { programaId: string | undefined; deshabilitado?: boolean; onCreado: (o: Opcion) => void }) {
+/** Panel dentro del formulario con los campos del docente; al agregarlo queda seleccionado. Lo abre un enlace junto a la etiqueta del selector. */
+export function AgregarDocente({ programaId, abierto, onCerrar, onCreado }: { programaId: string | undefined; abierto: boolean; onCerrar: () => void; onCreado: (o: Opcion) => void }) {
   const { crearDocente } = useCrearCatalogo();
-  const [abierto, setAbierto] = useState(false);
   const [datos, setDatos] = useState<Datos>(VACIO);
   const [intento, setIntento] = useState(false);
   const [guardando, setGuardando] = useState(false);
 
-  const cerrar = () => { setAbierto(false); setDatos(VACIO); setIntento(false); };
+  const cerrar = () => { setDatos(VACIO); setIntento(false); onCerrar(); };
   const guardar = async () => {
     setIntento(true);
     const e = erroresDe(datos);
@@ -54,22 +53,14 @@ export function AgregarDocente({ programaId, deshabilitado, onCreado }: { progra
     try { onCreado(await crearDocente(programaId, datos)); cerrar(); } catch { /* ya se avisó del error */ } finally { setGuardando(false); }
   };
 
-  if (!abierto) {
-    return (
-      <div className="col-span-full -mt-1">
-        <Button type="button" variant="link" size="sm" className="h-auto px-0" disabled={deshabilitado} onClick={() => setAbierto(true)}>
-          ¿No está en la lista? Agregar docente
-        </Button>
-      </div>
-    );
-  }
+  if (!abierto) return null;
   return (
-    <fieldset className="col-span-full grid gap-3 rounded-xl border bg-muted/30 p-4">
+    <fieldset className="grid gap-4 rounded-xl border bg-background p-4 animate-in fade-in slide-in-from-top-1 duration-300">
       <legend className="px-1 text-sm font-medium">Nuevo docente</legend>
       <CamposDocente datos={datos} setDatos={setDatos} intento={intento} alEnter={() => void guardar()} />
       <div className="flex justify-end gap-2">
-        <Button type="button" variant="ghost" onClick={cerrar}>Cancelar</Button>
-        <Button type="button" disabled={guardando} onClick={() => void guardar()}>Agregar docente</Button>
+        <Button type="button" variant="ghost" size="lg" onClick={cerrar}>Cancelar</Button>
+        <Button type="button" size="lg" disabled={guardando} onClick={() => void guardar()}>Agregar docente</Button>
       </div>
     </fieldset>
   );

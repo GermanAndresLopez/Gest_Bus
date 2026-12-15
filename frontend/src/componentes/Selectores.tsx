@@ -1,3 +1,5 @@
+import { useContext, type ReactNode } from 'react';
+import { ReservaMensajes } from './Campo';
 import { useMemo, useState } from 'react';
 import { Check, ChevronDown, Loader2, Plus, X } from 'lucide-react';
 import { normalizar } from '../dominio/utilidades';
@@ -18,6 +20,7 @@ interface Base {
   requerido?: boolean;
   deshabilitado?: boolean;
   cargando?: boolean;
+  accion?: ReactNode;
 }
 
 interface CreacionProps extends Base {
@@ -43,6 +46,7 @@ interface ComboProps {
  * ofrece «Crear "texto"» cuando no existe una opción igual. En modo múltiple deja el listado abierto.
  */
 function Combo({ id, multiple, opciones, valor, alCambiar, onCrear, deshabilitado, cargando, ...aria }: ComboProps) {
+  const enVentana = useContext(ReservaMensajes); // en una ventana de tamaño fijo las elegidas se ven dentro del selector, sin fila de etiquetas
   const [abierto, setAbierto] = useState(false);
   const [busqueda, setBusqueda] = useState('');
   const [creando, setCreando] = useState(false);
@@ -74,7 +78,7 @@ function Combo({ id, multiple, opciones, valor, alCambiar, onCrear, deshabilitad
   };
 
   const textoBoton = multiple
-    ? (seleccionadas.length ? `${seleccionadas.length} seleccionada${seleccionadas.length === 1 ? '' : 's'}` : 'Seleccione…')
+    ? (seleccionadas.length ? (enVentana ? seleccionadas.map((o) => o.etiqueta).join(', ') : `${seleccionadas.length} seleccionada${seleccionadas.length === 1 ? '' : 's'}`) : 'Seleccione…')
     : (seleccionadas[0]?.etiqueta ?? 'Seleccione…');
 
   return (
@@ -113,7 +117,7 @@ function Combo({ id, multiple, opciones, valor, alCambiar, onCrear, deshabilitad
           </Command>
         </PopoverContent>
       </Popover>
-      {multiple && seleccionadas.length > 0 && (
+      {multiple && !enVentana && seleccionadas.length > 0 && (
         <ul className="flex flex-wrap gap-1.5" aria-label="Elementos seleccionados">
           {seleccionadas.map((o) => (
             <li key={o.id}>
@@ -140,7 +144,7 @@ const textos = (b: Base) => ({ error: b.error ? b.ayuda : undefined, ayuda: b.er
 /** Selección múltiple simple (programas, ciudades). */
 export function SelectorMultiple(p: Base & { valor: string[]; onChange: (ids: string[]) => void }) {
   return (
-    <Campo label={p.label} requerido={p.requerido} {...textos(p)}>
+    <Campo label={p.label} requerido={p.requerido} accion={p.accion} {...textos(p)}>
       <Combo multiple opciones={p.opciones} valor={p.valor} alCambiar={p.onChange} deshabilitado={p.deshabilitado} cargando={p.cargando} />
     </Campo>
   );
@@ -149,7 +153,7 @@ export function SelectorMultiple(p: Base & { valor: string[]; onChange: (ids: st
 /** Selección múltiple con opción «Crear "texto"» si no existe (sin distinguir mayúsculas ni tildes). */
 export function SelectorMultipleCrear(p: CreacionProps & { valor: string[]; onChange: (ids: string[]) => void }) {
   return (
-    <Campo label={p.label} requerido={p.requerido} {...textos(p)}>
+    <Campo label={p.label} requerido={p.requerido} accion={p.accion} {...textos(p)}>
       <Combo multiple opciones={p.opciones} valor={p.valor} alCambiar={p.onChange} onCrear={p.onCrear} deshabilitado={p.deshabilitado} cargando={p.cargando} />
     </Campo>
   );
@@ -158,7 +162,7 @@ export function SelectorMultipleCrear(p: CreacionProps & { valor: string[]; onCh
 /** Selección única con opción «Crear "texto"». */
 export function SelectorUnicoCrear(p: CreacionProps & { valor: string; onChange: (id: string) => void }) {
   return (
-    <Campo label={p.label} requerido={p.requerido} {...textos(p)}>
+    <Campo label={p.label} requerido={p.requerido} accion={p.accion} {...textos(p)}>
       <Combo multiple={false} opciones={p.opciones} valor={p.valor ? [p.valor] : []} alCambiar={(ids) => p.onChange(ids[0] ?? '')}
         onCrear={p.onCrear} deshabilitado={p.deshabilitado} cargando={p.cargando} />
     </Campo>
@@ -167,7 +171,7 @@ export function SelectorUnicoCrear(p: CreacionProps & { valor: string; onChange:
 
 export function SelectorUnico(p: Base & { valor: string; onChange: (id: string) => void }) {
   return (
-    <Campo label={p.label} requerido={p.requerido} {...textos(p)}>
+    <Campo label={p.label} requerido={p.requerido} accion={p.accion} {...textos(p)}>
       <Combo multiple={false} opciones={p.opciones} valor={p.valor ? [p.valor] : []} alCambiar={(ids) => p.onChange(ids[0] ?? '')}
         deshabilitado={p.deshabilitado} cargando={p.cargando} />
     </Campo>

@@ -225,3 +225,8 @@
   .no-imprimir { display: none !important; }
   body { background: #fff; }
 }
+
+/* Formularios dentro de ventanas: todos los campos con la misma altura y el mismo tamaño de letra. */
+.campos-uniformes :is(input:not([type='checkbox'], [type='radio']), button[role='combobox'], .rounded-\[10px\]):not(textarea) { height: 2.75rem; font-size: 1rem; line-height: 1.5rem; }
+.campos-uniformes textarea { font-size: 1rem; line-height: 1.5rem; }
+.campos-uniformes label { font-size: 15px; font-weight: 500; }
