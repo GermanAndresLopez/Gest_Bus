@@ -4,6 +4,7 @@ import { Bus, CalendarDays, MapPin, Users, type LucideIcon } from 'lucide-react'
 import type { Salida } from '../dominio/tipos';
 import { duracionSalida, fmtFecha, fmtFechaHora, fmtHora, ZONA } from '../dominio/fechas';
 import { textoObservacion } from '../dominio/utilidades';
+import { textoDuracion, textoKm } from '../servicios/lugares';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
 import { EstadoChip, Seccion } from './Comunes';
@@ -78,7 +79,16 @@ export default function ResumenSalida({ s, compacto = false }: { s: Salida; comp
                 ? `${fmtHora(f.fechaHoraSalida)} → ${fmtHora(f.fechaHoraRegreso)} · ${duracionSalida(f.fechaHoraSalida, f.fechaHoraRegreso)}`
                 : `Regresa el ${fmtFechaHora(f.fechaHoraRegreso)} · ${duracionSalida(f.fechaHoraSalida, f.fechaHoraRegreso)}`} />
           )}
-          <Clave icono={MapPin} etiqueta="Destino" valor={ciudades || '—'} apoyo={s.lugar} />
+          <Clave icono={MapPin} etiqueta="Destino" valor={ciudades || '—'}
+            apoyo={<>
+              {s.lugar}
+              {s.lugarDetalle?.direccion && <span className="block text-xs">{s.lugarDetalle.direccion}</span>}
+              {s.lugarDetalle?.km != null && s.lugarDetalle.minutos != null && (
+                <span className="mt-0.5 block text-xs font-medium text-foreground/80">
+                  {textoKm(s.lugarDetalle.km)} · ≈ {textoDuracion(s.lugarDetalle.minutos)} en bus desde Valledupar{s.lugarDetalle.aproximado ? ' (hasta el centro de la ciudad)' : ''}
+                </span>
+              )}
+            </>} />
           <Clave icono={Users} etiqueta="Personas" valor={`${s.numEstudiantes} ${s.numEstudiantes === 1 ? 'estudiante' : 'estudiantes'}`}
             apoyo={`${s.numDocentes} ${s.numDocentes === 1 ? 'docente' : 'docentes'} · ${personas} en total`} />
           <Clave icono={Bus} etiqueta="Transporte" valor={transporte}

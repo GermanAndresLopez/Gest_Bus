@@ -1,6 +1,7 @@
 // Esquemas Zod de ayuda al usuario. Las reglas críticas se validan DE NUEVO en el servidor.
 import { z } from 'zod';
 import { ahoraIso, isoADia, isoAInputLocal } from './fechas';
+import type { LugarDetalle } from './tipos';
 
 export const esquemaFecha = z
   .object({
@@ -24,6 +25,7 @@ export const esquemaSalida = z
     ciudades: z.array(z.string()).min(1, 'Seleccione al menos una ciudad'),
     docentes: z.array(z.string()).min(1, 'Seleccione al menos un docente tutor'),
     lugar: z.string().trim().min(1, 'El lugar de práctica es obligatorio'),
+    lugarDetalle: z.custom<LugarDetalle | null>().nullable(),
     objetivo: z.string().trim().min(1, 'El objetivo de la práctica es obligatorio'),
     numEstudiantes: z.coerce.number({ invalid_type_error: 'Indique un número' }).int().min(1, 'Debe ser mayor que 0'),
     requiereTransporteInstitucional: z.boolean(),

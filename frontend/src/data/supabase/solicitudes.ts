@@ -30,6 +30,7 @@ function mapSalida(r: any): Salida {
     creadoPorNombre: r.creador?.nombre ?? null,
     objetivo: r.objetivo,
     lugar: r.lugar,
+    lugarDetalle: r.lugar_detalle ?? null,
     numEstudiantes: r.num_estudiantes,
     numDocentes: r.num_docentes,
     requiereTransporteInstitucional: r.requiere_transporte_institucional,

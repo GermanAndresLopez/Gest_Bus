@@ -1,9 +1,9 @@
-import { useState } from 'react';
-import { Check, ChevronsUpDown, Loader2, Plus, X } from 'lucide-react';
+import { useMemo, useState } from 'react';
+import { Check, ChevronDown, Loader2, Plus, X } from 'lucide-react';
 import { normalizar } from '../dominio/utilidades';
+import { CAMPO } from '../lib/campo';
 import { cn } from '@/lib/utils';
 import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Campo } from './Campo';
@@ -48,9 +48,14 @@ function Combo({ id, multiple, opciones, valor, alCambiar, onCrear, deshabilitad
   const [creando, setCreando] = useState(false);
 
   const n = normalizar(busqueda);
-  const filtradas = opciones.filter((o) => normalizar(o.etiqueta).includes(n));
-  const puedeCrear = !!onCrear && busqueda.trim() !== '' && !opciones.some((o) => normalizar(o.etiqueta) === n);
-  const seleccionadas = opciones.filter((o) => valor.includes(o.id));
+  // Se normaliza cada nombre una sola vez (no en cada tecla) y se muestran a lo sumo 50: con miles de docentes la lista seguía lenta.
+  const indice = useMemo(() => opciones.map((o) => ({ o, n: normalizar(o.etiqueta) })), [opciones]);
+  const { filtradas, total, exacta } = useMemo(() => {
+    const coinciden = n ? indice.filter((x) => x.n.includes(n)) : indice;
+    return { filtradas: coinciden.slice(0, 50).map((x) => x.o), total: coinciden.length, exacta: n !== '' && indice.some((x) => x.n === n) };
+  }, [indice, n]);
+  const puedeCrear = !!onCrear && busqueda.trim() !== '' && !exacta;
+  const seleccionadas = useMemo(() => opciones.filter((o) => valor.includes(o.id)), [opciones, valor]);
 
   const elegir = (id: string) => {
     if (multiple) alCambiar(valor.includes(id) ? valor.filter((x) => x !== id) : [...valor, id]);
@@ -73,17 +78,17 @@ function Combo({ id, multiple, opciones, valor, alCambiar, onCrear, deshabilitad
     : (seleccionadas[0]?.etiqueta ?? 'Seleccione…');
 
   return (
-    <div className="grid gap-1.5">
+    <div className="grid content-start gap-1.5">
       <Popover open={abierto} onOpenChange={(a) => { setAbierto(a); if (!a) setBusqueda(''); }}>
         <PopoverTrigger asChild>
-          <Button
-            id={id} type="button" variant="outline" role="combobox" aria-expanded={abierto} disabled={deshabilitado || creando}
-            className={cn('w-full justify-between font-normal active:scale-100', !seleccionadas.length && 'text-muted-foreground', aria['aria-invalid'] && 'border-destructive')}
+          <button
+            id={id} type="button" role="combobox" aria-expanded={abierto} disabled={deshabilitado || creando}
+            className={cn(CAMPO, !seleccionadas.length && 'text-muted-foreground', aria['aria-invalid'] && 'border-destructive')}
             {...aria}
           >
             <span className="truncate">{textoBoton}</span>
-            {cargando || creando ? <Loader2 className="animate-spin opacity-60" /> : <ChevronsUpDown className="opacity-50" />}
-          </Button>
+            {cargando || creando ? <Loader2 className="h-4 w-4 shrink-0 animate-spin opacity-60" /> : <ChevronDown className="h-4 w-4 shrink-0 opacity-50" />}
+          </button>
         </PopoverTrigger>
         <PopoverContent className="w-[--radix-popover-trigger-width] min-w-[240px] p-0" align="start">
           <Command shouldFilter={false}>
@@ -103,6 +108,7 @@ function Combo({ id, multiple, opciones, valor, alCambiar, onCrear, deshabilitad
                   </CommandItem>
                 )}
               </CommandGroup>
+              {total > filtradas.length && <p className="px-3 py-2 text-xs text-muted-foreground">Mostrando {filtradas.length} de {total}: escriba para acotar.</p>}
             </CommandList>
           </Command>
         </PopoverContent>

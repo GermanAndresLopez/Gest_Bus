@@ -71,6 +71,19 @@ export interface AsignacionVehiculo {
   vehiculoId: string; vehiculoNombre: string; salidaFechaId: string; ocupadoDesde: string; ocupadoHasta: string;
 }
 
+/** Datos del lugar de la práctica, calculados al registrar (dirección, coordenadas, distancia y tiempo en bus desde Valledupar). */
+export interface LugarDetalle {
+  direccion?: string | null;
+  lat?: number | null;
+  lng?: number | null;
+  km?: number | null;
+  minutos?: number | null;
+  /** Escrito a mano por el usuario (sin sugerencia del mapa). */
+  manual?: boolean;
+  /** La ruta se calculó hasta el centro de la ciudad, no hasta el lugar exacto. */
+  aproximado?: boolean;
+}
+
 export interface Salida {
   id: string;
   periodoId: string;
@@ -79,6 +92,7 @@ export interface Salida {
   creadoPorNombre: string | null;
   objetivo: string;
   lugar: string;
+  lugarDetalle?: LugarDetalle | null;
   numEstudiantes: number;
   numDocentes: number;
   requiereTransporteInstitucional: boolean;
@@ -108,6 +122,7 @@ export interface SalidaPayload {
   docentes: string[];
   ciudades: string[];
   lugar: string;
+  lugarDetalle?: LugarDetalle | null;
   objetivo: string;
   numEstudiantes: number;
   requiereTransporteInstitucional: boolean;

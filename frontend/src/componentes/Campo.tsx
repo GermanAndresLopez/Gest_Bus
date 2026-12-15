@@ -24,7 +24,7 @@ export function Campo({ label, requerido, error, ayuda, className, children }: C
     })
     : children;
   return (
-    <div className={cn('grid gap-1.5', className)}>
+    <div className={cn('grid content-start gap-1.5', className)}>
       {label && (
         <Label htmlFor={id}>
           {label}

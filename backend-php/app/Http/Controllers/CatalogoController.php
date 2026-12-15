@@ -103,7 +103,7 @@ class CatalogoController extends Controller
     {
         $d = $this->def($recurso);
         $a = $this->actor($r);
-        $jefeCrea = $a->es('jefe_departamento') && in_array($recurso, ['asignaturas', 'docentes'], true);
+        $jefeCrea = $a->es('jefe_departamento') && in_array($recurso, ['asignaturas', 'docentes', 'ciudades'], true);
         if (!$a->es('admin') && !$jefeCrea) {
             throw new NegocioException('NO_AUTORIZADO', 'Solo el administrador puede modificar este catálogo.');
         }
@@ -121,6 +121,8 @@ class CatalogoController extends Controller
                 throw new NegocioException('NO_AUTORIZADO', 'Solo puede crear docentes de sus programas.');
             }
             $dup = Db::uno('SELECT * FROM docente WHERE nombre_normalizado = ?', [$fila['nombre_normalizado']]);
+        } elseif ($recurso === 'ciudades') {
+            $dup = Db::uno('SELECT * FROM ciudad WHERE departamento_id = ? AND nombre = ?', [$fila['departamento_id'] ?? null, $fila['nombre'] ?? null]);
         } else {
             $dup = null;
         }

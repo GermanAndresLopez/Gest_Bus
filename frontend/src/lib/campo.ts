@@ -1,0 +1,2 @@
+/** Aspecto de un campo de formulario que no es un <input> (combobox, selector): igual al de Input y SelectTrigger. */
+export const CAMPO = 'flex h-11 fine:h-9 w-full items-center justify-between gap-2 whitespace-nowrap rounded-[10px] border border-input bg-background px-3 py-2 text-left text-base fine:text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50';

@@ -189,6 +189,7 @@ CREATE TABLE salida (
   creado_por CHAR(36) NOT NULL,
   objetivo TEXT NOT NULL,
   lugar VARCHAR(250) NOT NULL,
+  lugar_detalle JSON NULL,
   num_estudiantes INT NOT NULL,
   num_docentes INT NOT NULL DEFAULT 0,
   requiere_transporte_institucional TINYINT(1) NOT NULL DEFAULT 0,

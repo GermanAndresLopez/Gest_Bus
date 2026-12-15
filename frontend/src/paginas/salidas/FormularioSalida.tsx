@@ -1,27 +1,28 @@
 import { SelectorFecha } from '../../componentes/SelectorFecha';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useFieldArray, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { AlertCircle, AlertTriangle, Info, Loader2, Plus, Trash2 } from 'lucide-react';
+import { AlertCircle, AlertTriangle, Info, Plus, Trash2 } from 'lucide-react';
 import { repos } from '../../data';
 import { mensajeDeError } from '../../data/errores';
 import { esquemaSalida, type FormularioSalida } from '../../dominio/esquemas';
-import type { AlertasPayload, SalidaPayload, TipoTransporte } from '../../dominio/tipos';
+import type { LugarDetalle, SalidaPayload } from '../../dominio/tipos';
 import { ahoraIso, duracionSalida, inputLocalAIso, isoAInputLocal } from '../../dominio/fechas';
 import { useAuth } from '../../auth/AuthContext';
-import { TEXTO_AYUDA_APROBACION } from '../../config';
-import { useAsignaturas, useCiudades, useDocentes, useObservaciones, useParametro, usePeriodoActivo, useProgramas } from '../../hooks/useCatalogos';
-import { useDebounce } from '../../hooks/useDebounce';
+import { useAsignaturas, useDocentes, useObservaciones, usePeriodoActivo, useProgramas } from '../../hooks/useCatalogos';
 import { useCrearCatalogo } from '../../hooks/useCrearCatalogo';
+import { useTerritorio, type OpcionCiudad } from '../../hooks/useTerritorio';
+import { calcularRuta, geocodificarCiudad, type Ruta } from '../../servicios/lugares';
 import { useAvisos } from '../../componentes/Avisos';
-import AlertasPanel from '../../componentes/AlertasPanel';
 import { BotonIcono } from '../../componentes/BotonIcono';
 import { Campo } from '../../componentes/Campo';
 import { Cargando, EncabezadoPagina, Seccion } from '../../componentes/Comunes';
 import { OpcionCaja } from '../../componentes/OpcionCaja';
+import { InfoRuta, SelectorLugar } from '../../componentes/SelectorLugar';
 import { SelectorMultiple, SelectorMultipleCrear } from '../../componentes/Selectores';
+import { SelectorUbicacion } from '../../componentes/SelectorUbicacion';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -29,11 +30,10 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
-import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Textarea } from '@/components/ui/textarea';
 
 const VACIO: FormularioSalida = {
-  programas: [], asignaturas: [], ciudades: [], docentes: [], lugar: '', objetivo: '', numEstudiantes: '' as unknown as number,
+  programas: [], asignaturas: [], ciudades: [], docentes: [], lugar: '', lugarDetalle: null, objetivo: '', numEstudiantes: '' as unknown as number,
   requiereTransporteInstitucional: false, tipoTransporte: 'ninguno', observaciones: [], observacionLibre: '',
   fechas: [{ fechaHoraSalida: '', fechaHoraRegreso: '' }],
 };
@@ -47,15 +47,15 @@ export default function FormularioSalida() {
   const avisos = useAvisos();
   const { crearAsignatura, crearDocente } = useCrearCatalogo();
   const [errorServidor, setErrorServidor] = useState<string | null>(null);
-  const eligioTipoManual = useRef(false);
+  const [opCiudad, setOpCiudad] = useState<OpcionCiudad | null>(null);
+  const [creandoCiudad, setCreandoCiudad] = useState(false);
 
   const { periodo } = usePeriodoActivo();
   const { data: programas = [], isLoading: cargandoProgramas } = useProgramas();
-  const { data: ciudades = [] } = useCiudades();
+  const { departamentos, opciones: opcionesCiudades, cargando: cargandoCiudades, asegurarCiudad } = useTerritorio();
   const { data: asignaturas = [] } = useAsignaturas();
   const { data: docentes = [] } = useDocentes();
   const { data: observaciones = [] } = useObservaciones('salida');
-  const permitirSinCupo = useParametro('permitir_registro_sin_cupo', 'true') === 'true';
 
   const salidaQ = useQuery({ queryKey: ['salida', id], queryFn: () => repos.salidas.obtener(id!), enabled: editando });
 
@@ -79,12 +79,12 @@ export default function FormularioSalida() {
   useEffect(() => {
     const s = salidaQ.data;
     if (!s) return;
-    eligioTipoManual.current = true;
+    setOpCiudad(null);
     reset({
       programas: s.programas.map((p) => p.id), asignaturas: s.asignaturas.map((a) => a.id),
       ciudades: s.ciudades.map((c) => c.id), docentes: s.docentes.map((d) => d.id),
-      lugar: s.lugar, objetivo: s.objetivo, numEstudiantes: s.numEstudiantes,
-      requiereTransporteInstitucional: s.requiereTransporteInstitucional, tipoTransporte: s.tipoTransporte,
+      lugar: s.lugar, lugarDetalle: s.lugarDetalle ?? null, objetivo: s.objetivo, numEstudiantes: s.numEstudiantes,
+      requiereTransporteInstitucional: s.requiereTransporteInstitucional, tipoTransporte: 'ninguno',
       observaciones: s.observaciones.map((o) => ({ observacionId: o.observacionId, valor: o.valor })),
       observacionLibre: s.observacionLibre ?? '',
       fechas: s.fechas.map((f) => ({ fechaHoraSalida: isoAInputLocal(f.fechaHoraSalida), fechaHoraRegreso: isoAInputLocal(f.fechaHoraRegreso) })),
@@ -94,41 +94,47 @@ export default function FormularioSalida() {
   const v = watch();
   const programasSel = v.programas;
   const requiere = v.requiereTransporteInstitucional;
-  const tipo = v.tipoTransporte;
-  const numEst = Number(v.numEstudiantes) || 0;
-  const numDoc = v.docentes.length;
 
-  // ---------- Alertas en tiempo real (el servidor las vuelve a validar al guardar) ----------
-  const payloadAlertas: AlertasPayload | null = useMemo(() => {
-    const fechasOk = v.fechas.length > 0 && v.fechas.every((f) => f.fechaHoraSalida && f.fechaHoraRegreso && f.fechaHoraRegreso > f.fechaHoraSalida);
-    if (!fechasOk || numEst <= 0 || programasSel.length === 0) return null;
-    return {
-      salidaId: id ?? null, programas: programasSel, ciudades: v.ciudades, numEstudiantes: numEst, numDocentes: numDoc,
-      requiereTransporteInstitucional: requiere,
-      fechas: v.fechas.map((f) => ({ fechaHoraSalida: inputLocalAIso(f.fechaHoraSalida), fechaHoraRegreso: inputLocalAIso(f.fechaHoraRegreso) })),
-    };
-  }, [v.fechas, v.ciudades, programasSel, numEst, numDoc, requiere, id]);
+  // ---------- Destino: ciudad (enlazada al departamento) y lugar con ruta ----------
+  const ciudadActual = opCiudad ?? opcionesCiudades.find((o) => o.ciudadId && o.ciudadId === v.ciudades[0]) ?? null;
+  const elegirCiudad = async (op: OpcionCiudad) => {
+    setOpCiudad(op);
+    setCreandoCiudad(true);
+    try {
+      const ciudadId = await asegurarCiudad(op);
+      setValue('ciudades', [ciudadId, ...getValues('ciudades').slice(1)], { shouldValidate: true, shouldDirty: true });
+      // Un lugar elegido en el mapa pertenece a la ciudad anterior: se borra; el escrito a mano se conserva.
+      const d = getValues('lugarDetalle');
+      if (d && !d.manual && d.lat != null) { setValue('lugar', '', { shouldDirty: true }); setValue('lugarDetalle', null); }
+    } catch (e) {
+      setOpCiudad(null);
+      avisos.error(e);
+    } finally { setCreandoCiudad(false); }
+  };
+  const limpiarCiudad = () => {
+    setOpCiudad(null);
+    setValue('ciudades', getValues('ciudades').slice(1), { shouldValidate: true, shouldDirty: true });
+    const d = getValues('lugarDetalle');
+    if (d && !d.manual) { setValue('lugar', '', { shouldDirty: true }); setValue('lugarDetalle', null); }
+  };
 
-  const claveAlertas = useDebounce(payloadAlertas ? JSON.stringify(payloadAlertas) : '', 600);
-  const alertasQ = useQuery({
-    queryKey: ['alertas-salida', claveAlertas],
-    queryFn: () => repos.salidas.alertas(JSON.parse(claveAlertas) as AlertasPayload),
-    enabled: !!claveAlertas, staleTime: 0, gcTime: 0,
+  // Centro de la ciudad: de la librería de municipios o, si no está allí (corregimientos), del buscador de lugares.
+  const geoQ = useQuery({
+    queryKey: ['geo-ciudad', ciudadActual?.nombre, ciudadActual?.departamento],
+    queryFn: ({ signal }) => geocodificarCiudad(ciudadActual!.nombre, ciudadActual!.departamento, signal),
+    enabled: !!ciudadActual && ciudadActual.lat == null, staleTime: Infinity, retry: 0,
   });
-  const res = claveAlertas ? alertasQ.data : undefined;
-  const propioOk = res?.transportePropioPermitido ?? false;
-  const externoOk = res?.transporteExternoDisponible ?? false;
+  const centro = ciudadActual?.lat != null ? { lat: ciudadActual.lat, lng: ciudadActual.lng! } : geoQ.data ?? null;
+  const detalle = v.lugarDetalle;
+  const destino = detalle?.lat != null && detalle.lng != null ? { lat: detalle.lat, lng: detalle.lng } : centro;
+  const claveRuta = destino ? ['ruta', destino.lat.toFixed(4), destino.lng.toFixed(4)] : ['ruta', 'sin-destino'];
+  const rutaQ = useQuery({
+    queryKey: claveRuta, queryFn: ({ signal }) => calcularRuta(destino!, signal),
+    enabled: !!destino, staleTime: Infinity, retry: 1,
+  });
+  const ruta: Ruta | null = rutaQ.data ?? (detalle?.km != null && detalle.minutos != null ? { km: detalle.km, minutos: detalle.minutos } : null);
 
-  // Ajuste automático del tipo de transporte según lo que permiten las alertas.
-  useEffect(() => {
-    if (!requiere || !res) return;
-    const mejor: TipoTransporte = propioOk ? 'propio' : externoOk ? 'externo' : permitirSinCupo ? 'ninguno' : 'propio';
-    if (!eligioTipoManual.current && tipo !== mejor) setValue('tipoTransporte', mejor);
-    if (eligioTipoManual.current && tipo === 'propio' && !propioOk) setValue('tipoTransporte', mejor);
-    if (eligioTipoManual.current && tipo === 'externo' && !externoOk) setValue('tipoTransporte', mejor);
-  }, [res, requiere, propioOk, externoOk, permitirSinCupo, tipo, setValue]);
-
-  // ---------- Observaciones predeterminadas (sincronizadas con el transporte) ----------
+  // ---------- Transporte: solo si se requiere; el vehículo lo asigna Vicerrectoría ----------
   const idPorClave = (clave: string) => observaciones.find((o) => o.clave === clave)?.id;
   const seleccionada = (obsId: string) => v.observaciones.some((o) => o.observacionId === obsId);
 
@@ -139,26 +145,18 @@ export default function FormularioSalida() {
     return activa ? [...sin, { observacionId: oid, valor: null }] : sin;
   };
 
+  // Las observaciones «bus institucional» / «sin bus» siguen a esta pregunta, por eso no se muestran aparte.
   const cambiarRequiere = (si: boolean) => {
-    eligioTipoManual.current = false;
     setValue('requiereTransporteInstitucional', si, { shouldValidate: true });
-    setValue('tipoTransporte', si ? 'propio' : 'ninguno');
+    setValue('tipoTransporte', 'ninguno');
     let lista = fijarObservacion('bus_institucional', si);
     lista = fijarObservacion('sin_bus', !si, lista);
     setValue('observaciones', lista);
   };
 
-  const alternarObservacion = (obsId: string, clave: string, activa: boolean) => {
+  const alternarObservacion = (obsId: string, activa: boolean) => {
     let lista = getValues('observaciones').filter((o) => o.observacionId !== obsId);
     if (activa) lista = [...lista, { observacionId: obsId, valor: null }];
-    if (clave === 'bus_institucional' && activa) {
-      lista = fijarObservacion('sin_bus', false, lista);
-      setValue('requiereTransporteInstitucional', true); eligioTipoManual.current = false; setValue('tipoTransporte', 'propio');
-    }
-    if (clave === 'sin_bus' && activa) {
-      lista = fijarObservacion('bus_institucional', false, lista);
-      setValue('requiereTransporteInstitucional', false); setValue('tipoTransporte', 'ninguno');
-    }
     setValue('observaciones', lista);
   };
 
@@ -177,28 +175,34 @@ export default function FormularioSalida() {
     onError: (e) => { setErrorServidor(mensajeDeError(e)); window.scrollTo({ top: 0, behavior: 'smooth' }); },
   });
 
-  const enviar = handleSubmit((d) => {
+  const enviar = handleSubmit(async (d) => {
     setErrorServidor(null);
+    // Si la ruta aún se está calculando, se espera un momento (máx. 6 s); si falla, la solicitud se guarda igual, sin distancia.
+    let r = ruta;
+    if (!r && destino) r = await Promise.race([qc.fetchQuery({ queryKey: claveRuta, queryFn: () => calcularRuta(destino), staleTime: Infinity }), new Promise<null>((ok) => setTimeout(() => ok(null), 6000))]).catch(() => null);
+    const lugarDetalle: LugarDetalle | null = destino ? {
+      direccion: d.lugarDetalle?.direccion ?? null, lat: d.lugarDetalle?.lat ?? null, lng: d.lugarDetalle?.lng ?? null,
+      manual: d.lugarDetalle?.manual === true, aproximado: d.lugarDetalle?.lat == null, km: r?.km ?? null, minutos: r?.minutos ?? null,
+    } : null;
     guardar.mutate({
       id: id ?? null, programas: d.programas, asignaturas: d.asignaturas, docentes: d.docentes, ciudades: d.ciudades,
-      lugar: d.lugar.trim(), objetivo: d.objetivo.trim(), numEstudiantes: Number(d.numEstudiantes),
+      lugar: d.lugar.trim(), lugarDetalle, objetivo: d.objetivo.trim(), numEstudiantes: Number(d.numEstudiantes),
       requiereTransporteInstitucional: d.requiereTransporteInstitucional,
-      tipoTransporte: d.requiereTransporteInstitucional ? d.tipoTransporte : 'ninguno',
+      tipoTransporte: 'ninguno', // el vehículo lo asigna Vicerrectoría al aprobar
       observaciones: d.observaciones, observacionLibre: d.observacionLibre?.trim() || null,
       fechas: d.fechas.map((f) => ({ fechaHoraSalida: inputLocalAIso(f.fechaHoraSalida), fechaHoraRegreso: inputLocalAIso(f.fechaHoraRegreso) })),
     });
   });
 
+  const opcionesProgramas = useMemo(() => programasPermitidos.map((p) => ({ id: p.id, etiqueta: p.nombre })), [programasPermitidos]);
+  const opcionesAsig = useMemo(() => asignaturas.filter((a) => a.activo && programasSel.includes(a.programaId)).map((a) => ({ id: a.id, etiqueta: a.nombre })), [asignaturas, programasSel]);
+  const opcionesDoc = useMemo(() => docentes.filter((d) => d.activo).map((d) => ({ id: d.id, etiqueta: d.nombreCompleto })), [docentes]);
+  const bloqueado = guardar.isPending || isSubmitting || creandoCiudad;
+
   if (editando && salidaQ.isLoading) return <Cargando />;
   if (editando && salidaQ.data && !['registrada', 'devuelta'].includes(salidaQ.data.estado)) {
     return <Alert variant="warning"><AlertDescription>Solo se pueden editar solicitudes registradas o devueltas.</AlertDescription></Alert>;
   }
-
-  const opcionesProgramas = programasPermitidos.map((p) => ({ id: p.id, etiqueta: p.nombre }));
-  const opcionesAsig = asignaturas.filter((a) => a.activo && programasSel.includes(a.programaId)).map((a) => ({ id: a.id, etiqueta: a.nombre }));
-  const opcionesDoc = docentes.filter((d) => d.activo).map((d) => ({ id: d.id, etiqueta: d.nombreCompleto }));
-  const opcionesCiu = ciudades.map((c) => ({ id: c.id, etiqueta: c.nombre }));
-  const bloqueado = guardar.isPending || isSubmitting;
 
   return (
     <form onSubmit={enviar} noValidate>
@@ -206,43 +210,50 @@ export default function FormularioSalida() {
         titulo={editando ? 'Editar salida de práctica' : 'Nueva salida de práctica'}
         subtitulo={periodo ? `Periodo académico ${periodo.nombre}` : undefined}
       />
-      <div className="grid max-w-4xl gap-6">
-        <Alert variant="info"><Info className="h-4 w-4" /><AlertDescription>{TEXTO_AYUDA_APROBACION}</AlertDescription></Alert>
+      <div className="grid max-w-3xl gap-5">
+        <Alert variant="info"><Info className="h-4 w-4" /><AlertDescription>Registrar la solicitud no aparta el vehículo: lo garantiza la aprobación de Vicerrectoría.</AlertDescription></Alert>
         {salidaQ.data?.estado === 'devuelta' && salidaQ.data.comentarioRevision && (
           <Alert variant="warning"><AlertTriangle className="h-4 w-4" /><AlertDescription><strong>Devuelta por Vicerrectoría:</strong> {salidaQ.data.comentarioRevision}</AlertDescription></Alert>
         )}
         {errorServidor && <Alert variant="destructive"><AlertCircle className="h-4 w-4" /><AlertDescription>{errorServidor}</AlertDescription></Alert>}
 
-        <Seccion titulo="Datos de la práctica" descripcion="Qué se hace, dónde y quién la acompaña.">
+        <Seccion titulo="La práctica">
           <div className="grid gap-4 md:grid-cols-2">
             <SelectorMultiple label="Programa(s)" requerido cargando={cargandoProgramas} opciones={opcionesProgramas} valor={programasSel}
               onChange={(ids) => setValue('programas', ids, { shouldValidate: true })}
-              error={!!errors.programas} ayuda={errors.programas?.message ?? 'Solo los programas que usted tiene asignados.'} />
+              error={!!errors.programas} ayuda={errors.programas?.message} />
             <SelectorMultipleCrear label="Asignatura(s)" requerido opciones={opcionesAsig} valor={v.asignaturas}
               deshabilitado={programasSel.length === 0}
               onChange={(ids) => setValue('asignaturas', ids, { shouldValidate: true })}
               onCrear={(n) => crearAsignatura(programasSel[0], n)}
-              error={!!errors.asignaturas} ayuda={errors.asignaturas?.message ?? (programasSel.length ? 'Escriba para crear una asignatura nueva.' : 'Seleccione primero el programa.')} />
-            <SelectorMultiple label="Ciudad(es) de práctica" requerido opciones={opcionesCiu} valor={v.ciudades}
-              onChange={(ids) => setValue('ciudades', ids, { shouldValidate: true })}
-              error={!!errors.ciudades} ayuda={errors.ciudades?.message} />
-            <Campo label="Lugar de práctica" ayuda="Empresa, institución o sitio." requerido error={errors.lugar?.message}>
-              <Input {...register('lugar')} />
-            </Campo>
-            <Campo label="Número de estudiantes" requerido error={errors.numEstudiantes?.message}>
-              <Input type="number" inputMode="numeric" min={1} {...register('numEstudiantes')} />
-            </Campo>
+              error={!!errors.asignaturas} ayuda={errors.asignaturas?.message ?? (programasSel.length ? undefined : 'Seleccione primero el programa.')} />
             <SelectorMultipleCrear label="Docente(s) tutor(es)" requerido opciones={opcionesDoc} valor={v.docentes}
               onChange={(ids) => setValue('docentes', ids, { shouldValidate: true })}
               onCrear={(n) => crearDocente(programasSel[0], n)}
-              error={!!errors.docentes} ayuda={errors.docentes?.message ?? 'Los docentes cuentan para la capacidad del vehículo.'} />
+              error={!!errors.docentes} ayuda={errors.docentes?.message} />
+            <Campo label="Número de estudiantes" requerido error={errors.numEstudiantes?.message}>
+              <Input type="number" inputMode="numeric" min={1} {...register('numEstudiantes')} />
+            </Campo>
           </div>
           <Campo label="Objetivo de la práctica" requerido error={errors.objetivo?.message} className="mt-4">
-            <Textarea rows={3} {...register('objetivo')} />
+            <Textarea rows={2} {...register('objetivo')} />
           </Campo>
         </Seccion>
 
-        <Seccion titulo="Fechas" descripcion="Para salidas recurrentes (por ejemplo, una sesión por mes) agregue una fecha por cada una. Hora de Bogotá.">
+        <Seccion titulo="El destino">
+          <div className="grid gap-4 md:grid-cols-2">
+            <SelectorUbicacion departamentos={departamentos} opciones={opcionesCiudades} actual={ciudadActual} cargando={cargandoCiudades || creandoCiudad}
+              error={errors.ciudades?.message} onElegir={(op) => void elegirCiudad(op)} onLimpiar={limpiarCiudad} />
+          </div>
+          <Campo label="Lugar de práctica" requerido error={errors.lugar?.message} className="mt-4">
+            <SelectorLugar valor={v.lugar} detalle={detalle}
+              ciudad={centro && ciudadActual ? { nombre: ciudadActual.nombre, ...centro } : null}
+              onCambio={(lugar, d) => { setValue('lugar', lugar, { shouldValidate: true, shouldDirty: true }); setValue('lugarDetalle', d, { shouldDirty: true }); }} />
+          </Campo>
+          {ciudadActual && <InfoRuta detalle={detalle} ruta={ruta} cargando={(rutaQ.isFetching || geoQ.isFetching) && !ruta} error={rutaQ.isError && !ruta} ciudad={ciudadActual.nombre} />}
+        </Seccion>
+
+        <Seccion titulo="Fechas" descripcion="Una por cada salida si es recurrente. Hora de Bogotá.">
           <div className="grid gap-3">
             {fields.map((f, i) => {
               const s = v.fechas[i]?.fechaHoraSalida; const r = v.fechas[i]?.fechaHoraRegreso;
@@ -277,61 +288,22 @@ export default function FormularioSalida() {
               <ToggleGroupItem value="si" className="h-9 flex-1 px-8 sm:flex-none">Sí</ToggleGroupItem>
               <ToggleGroupItem value="no" className="h-9 flex-1 px-8 sm:flex-none">No</ToggleGroupItem>
             </ToggleGroup>
+            {/* Retroalimentación junto al control, no en un texto aparte. */}
+            <p className="text-xs text-muted-foreground" aria-live="polite">
+              {requiere ? 'Vicerrectoría le asignará el vehículo al aprobar la solicitud.' : 'La salida no usará vehículos de la universidad.'}
+            </p>
           </div>
-
-          {requiere && (
-            <div className="mt-5 grid gap-4">
-              <p className="rounded-lg bg-muted/50 px-3 py-2.5 text-sm">
-                Personas que viajan: <strong>{numEst} estudiantes + {numDoc} docentes = {numEst + numDoc}</strong>
-                {res && <> · Capacidad útil de la flota: <strong>{res.capacidadFlotaUtil}</strong></>}
-                {res?.vehiculosNecesarios ? <> · Vehículos necesarios: <strong>{res.vehiculosNecesarios}</strong></> : null}
-              </p>
-
-              {!payloadAlertas && <Alert variant="info"><Info className="h-4 w-4" /><AlertDescription>Complete programa, número de estudiantes y fechas para verificar la disponibilidad de vehículos.</AlertDescription></Alert>}
-              {alertasQ.isFetching && <div className="flex items-center gap-2 text-xs text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" />Verificando disponibilidad…</div>}
-              {alertasQ.isError && <Alert variant="destructive"><AlertCircle className="h-4 w-4" /><AlertDescription>{mensajeDeError(alertasQ.error)}</AlertDescription></Alert>}
-              {res && <AlertasPanel alertas={res.alertas} />}
-
-              <div className="grid gap-2">
-                <Label id="lbl-tipo">Tipo de transporte</Label>
-                <RadioGroup aria-labelledby="lbl-tipo" className="grid gap-2" value={tipo} onValueChange={(x) => { eligioTipoManual.current = true; setValue('tipoTransporte', x as TipoTransporte); }}>
-                  <OpcionCaja htmlFor="tipo-propio">
-                    <RadioGroupItem id="tipo-propio" value="propio" disabled={!!payloadAlertas && !propioOk} className="mt-0.5" />
-                    <span><span className="font-medium">Propio</span><span className="block text-muted-foreground">Vehículos de la universidad.</span></span>
-                  </OpcionCaja>
-                  {externoOk && (
-                    <OpcionCaja htmlFor="tipo-externo">
-                      <RadioGroupItem id="tipo-externo" value="externo" className="mt-0.5" />
-                      <span><span className="font-medium">Externo</span><span className="block text-muted-foreground">Contrato de transporte activo.</span></span>
-                    </OpcionCaja>
-                  )}
-                  {permitirSinCupo && (
-                    <OpcionCaja htmlFor="tipo-ninguno">
-                      <RadioGroupItem id="tipo-ninguno" value="ninguno" className="mt-0.5" />
-                      <span><span className="font-medium">Guardar sin transporte asignado</span><span className="block text-muted-foreground">Vicerrectoría lo revisará.</span></span>
-                    </OpcionCaja>
-                  )}
-                </RadioGroup>
-              </div>
-
-              <div>
-                <Badge variant={res?.requiereConductorAdicional ? 'warning' : 'muted'}>
-                  {res?.requiereConductorAdicional ? 'Requiere conductor adicional (destino fuera de la región Caribe)' : 'Conductor adicional: no'}
-                </Badge>
-              </div>
-            </div>
-          )}
         </Seccion>
 
-        <Seccion titulo="Observaciones" descripcion="Marque las que apliquen.">
-          <div className="grid gap-2">
-            {observaciones.map((o) => {
+        <Seccion titulo="Observaciones">
+          <div className="grid gap-2 md:grid-cols-2">
+            {observaciones.filter((o) => !['bus_institucional', 'sin_bus'].includes(o.clave)).map((o) => {
               const marcada = seleccionada(o.id);
               const valor = v.observaciones.find((x) => x.observacionId === o.id)?.valor ?? '';
               return (
-                <div key={o.id} className="grid gap-2">
+                <div key={o.id} className="grid content-start gap-2">
                   <OpcionCaja htmlFor={`obs-${o.id}`}>
-                    <Checkbox id={`obs-${o.id}`} checked={marcada} onCheckedChange={(c) => alternarObservacion(o.id, o.clave, c === true)} className="mt-0.5" />
+                    <Checkbox id={`obs-${o.id}`} checked={marcada} onCheckedChange={(c) => alternarObservacion(o.id, c === true)} className="mt-0.5" />
                     <span>{o.texto.replace('{valor}', '___').replace('${valor}', '$___')}</span>
                   </OpcionCaja>
                   {marcada && o.requiereValor && (

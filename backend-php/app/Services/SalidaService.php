@@ -182,15 +182,15 @@ final class SalidaService
                         throw new NegocioException('SIN_CONTRATO_ACTIVO', 'No hay contrato de transporte externo activo para esas fechas.');
                     }
                 }
-                if ($tipo === 'ninguno' && !$this->cfg->bool('permitir_registro_sin_cupo', true)) {
-                    throw new NegocioException('TRANSPORTE_REQUERIDO', 'Si requiere transporte institucional debe elegir transporte propio o externo.');
-                }
+                // Quien registra solo indica si requiere transporte; el vehículo lo asigna Vicerrectoría al aprobar.
             }
             $conductor = !empty($al['requiere_conductor_adicional']) ? 1 : 0;
             $libre = trim((string) ($p['observacion_libre'] ?? '')) ?: null;
+            $d = $p['lugar_detalle'] ?? null;
+            $detalle = is_array($d) ? json_encode($d, JSON_UNESCAPED_UNICODE) : null;
 
             $campos = [
-                'objetivo' => $objetivo, 'lugar' => $lugar, 'num_estudiantes' => $est, 'num_docentes' => count($docentes),
+                'objetivo' => $objetivo, 'lugar' => $lugar, 'lugar_detalle' => $detalle, 'num_estudiantes' => $est, 'num_docentes' => count($docentes),
                 'requiere_transporte_institucional' => $requiere ? 1 : 0, 'tipo_transporte' => $tipo, 'contrato_id' => $contrato,
                 'requiere_conductor_adicional' => $conductor, 'requiere_poliza' => $poliza ? 1 : 0, 'num_docentes_viaticos' => $viaticos,
                 'inscripcion_por_estudiante' => $inscripcion, 'observacion_libre' => $libre, 'estado' => 'registrada',
@@ -384,6 +384,7 @@ final class SalidaService
             $salida[] = [
                 'id' => $id, 'periodo_id' => $s['periodo_id'], 'estado' => $s['estado'], 'creado_por' => $s['creado_por'],
                 'creado_por_nombre' => $nombres[$s['creado_por']] ?? null, 'objetivo' => $s['objetivo'], 'lugar' => $s['lugar'],
+                'lugar_detalle' => $s['lugar_detalle'] ? json_decode($s['lugar_detalle'], true) : null,
                 'num_estudiantes' => (int) $s['num_estudiantes'], 'num_docentes' => (int) $s['num_docentes'],
                 'requiere_transporte_institucional' => (bool) $s['requiere_transporte_institucional'], 'tipo_transporte' => $s['tipo_transporte'],
                 'contrato_id' => $s['contrato_id'], 'requiere_conductor_adicional' => (bool) $s['requiere_conductor_adicional'],
