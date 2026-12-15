@@ -32,15 +32,14 @@ export default function BarraLateral() {
       <SidebarHeader>
         <SidebarMenu>
           <SidebarMenuItem>
-            <SidebarMenuButton size="lg" asChild tooltip="Inicio" className="h-12">
-              <Link to="/" onClick={() => setOpenMobile(false)}>
-                <img src={RUTA_LOGO} alt="" className="h-8 w-8 shrink-0 object-contain" />
-                <div className="grid flex-1 text-left leading-tight">
-                  <span className="truncate text-sm font-semibold">UPCGEST</span>
-                  <span className="truncate text-xs text-muted-foreground">Universidad Popular del Cesar</span>
-                </div>
-              </Link>
-            </SidebarMenuButton>
+            {/* Es la marca, no una opción: no se enfoca, no resalta y no lleva a ningún lado. */}
+            <div className="flex h-12 select-none items-center gap-2 overflow-hidden px-2 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0">
+              <img src={RUTA_LOGO} alt="" draggable={false} className="h-8 w-8 shrink-0 object-contain" />
+              <div className="grid flex-1 text-left leading-tight group-data-[collapsible=icon]:hidden">
+                <span className="truncate text-sm font-semibold">UPCGEST</span>
+                <span className="truncate text-xs text-muted-foreground">Universidad Popular del Cesar</span>
+              </div>
+            </div>
           </SidebarMenuItem>
         </SidebarMenu>
       </SidebarHeader>
