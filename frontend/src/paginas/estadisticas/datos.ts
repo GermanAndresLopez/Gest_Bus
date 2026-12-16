@@ -10,11 +10,12 @@ export type Metrica = 'salidas' | 'estudiantes' | 'tutorias';
 export type Dimension = 'facultad' | 'programa' | 'ciudad';
 export const ESTADOS: EstadoSolicitud[] = ['registrada', 'aprobada', 'devuelta', 'rechazada', 'cancelada'];
 
-export interface Filtros { facultadId: string; programaId: string; metrica: Metrica }
+/** `estado` vacío = todas las solicitudes, sin importar su estado. */
+export interface Filtros { facultadId: string; programaId: string; metrica: Metrica; estado: EstadoSolicitud | '' }
 
 export interface StatsPeriodo {
   periodo: Periodo;
-  aprobadas: number; estudiantes: number; tutorias: number; tutoriasAprobadas: number; conTransporte: number; registradas: number; tasa: number | null;
+  contadas: number; estudiantes: number; tutorias: number; tutoriasContadas: number; conTransporte: number; registradas: number; tasa: number | null;
   meses: number[]; // valor de la métrica por mes del periodo (0 = mes de inicio)
   dimensiones: Record<Dimension, Map<string, number>>;
   estados: Record<EstadoSolicitud, number>;
@@ -45,13 +46,14 @@ export function useEstadisticas(periodos: Periodo[], filtros: Filtros) {
   const firma = consultas.map((q) => q.dataUpdatedAt).join();
 
   const datos = useMemo<StatsPeriodo[]>(() => periodos.map((periodo, i) => {
-    const { facultadId, programaId, metrica } = filtros;
+    const { facultadId, programaId, metrica, estado } = filtros;
     const programasDe = (s: Salida) => s.programas.filter((p) => (!alcance || alcance.has(p.id)) && (!facultadId || p.facultadId === facultadId) && (!programaId || p.id === programaId));
     const salidas = ((consultas[i * 2].data as Salida[] | undefined) ?? []).filter((s) => programasDe(s).length > 0);
     const tutorias = ((consultas[i * 2 + 1].data as Tutoria[] | undefined) ?? [])
       .filter((t) => (!alcance || alcance.has(t.programaId)) && (!facultadId || t.facultadId === facultadId) && (!programaId || t.programaId === programaId));
-    const aprobadas = salidas.filter((s) => s.estado === 'aprobada');
-    const tutAprob = tutorias.filter((t) => t.estado === 'aprobada');
+    const cuenta = (e: string) => !estado || e === estado; // las que cuentan según el filtro de estado
+    const aprobadas = salidas.filter((s) => cuenta(s.estado));
+    const tutAprob = tutorias.filter((t) => cuenta(t.estado));
     const resueltas = salidas.filter((s) => s.estado !== 'registrada').length;
 
     const meses: number[] = [];
@@ -81,11 +83,11 @@ export function useEstadisticas(periodos: Periodo[], filtros: Filtros) {
     for (const s of aprobadas) transporte.set(claveTransporte(s), (transporte.get(claveTransporte(s)) ?? 0) + 1);
     return {
       periodo, meses, dimensiones: dims, estados, transporte,
-      aprobadas: aprobadas.length, estudiantes: aprobadas.reduce((a, s) => a + s.numEstudiantes, 0), tutorias: tutorias.length, tutoriasAprobadas: tutAprob.length,
+      contadas: aprobadas.length, estudiantes: aprobadas.reduce((a, s) => a + s.numEstudiantes, 0), tutorias: tutorias.length, tutoriasContadas: tutAprob.length,
       conTransporte: aprobadas.filter((s) => s.requiereTransporteInstitucional).length, registradas: salidas.length, tasa: resueltas ? aprobadas.length / resueltas : null,
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }), [firma, periodos.map((p) => p.id).join(), filtros.facultadId, filtros.programaId, filtros.metrica, alcance]);
+  }), [firma, periodos.map((p) => p.id).join(), filtros.facultadId, filtros.programaId, filtros.metrica, filtros.estado, alcance]);
 
   return { datos, cargando: consultas.some((q) => q.isLoading), error: consultas.find((q) => q.error)?.error, esJefe };
 }

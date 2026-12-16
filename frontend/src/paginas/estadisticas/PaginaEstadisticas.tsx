@@ -31,6 +31,7 @@ const METRICAS: Record<Metrica, { texto: string; unidad: string }> = {
   tutorias: { texto: 'Tutorías', unidad: 'tutorías' },
 };
 const DIMENSIONES: Record<Dimension, string> = { facultad: 'Facultad', programa: 'Programa', ciudad: 'Destino' };
+const PLURAL_ESTADO: Record<EstadoSolicitud, string> = { registrada: 'en espera', aprobada: 'aprobadas', rechazada: 'rechazadas', devuelta: 'devueltas', cancelada: 'canceladas' };
 const COLOR_ESTADO: Record<EstadoSolicitud, { trazo: string; punto: string }> = {
   registrada: { trazo: 'stroke-info', punto: 'bg-info' },
   aprobada: { trazo: 'stroke-success', punto: 'bg-success' },
@@ -99,6 +100,7 @@ export default function PaginaEstadisticas() {
   const [facultadId, setFacultadId] = useState('');
   const [programaId, setProgramaId] = useState('');
   const [metrica, setMetrica] = useState<Metrica>('salidas');
+  const [estado, setEstado] = useState<EstadoSolicitud | ''>('');
   const [dimension, setDimension] = useState<Dimension>('facultad');
 
   const ordenados = useMemo(() => [...periodos].sort((a, b) => a.fechaInicio.localeCompare(b.fechaInicio)), [periodos]);
@@ -113,7 +115,7 @@ export default function PaginaEstadisticas() {
     if (nuevo.length) setElegidos(nuevo.slice(-MAX_PERIODOS));
   };
 
-  const { datos, cargando, error, esJefe } = useEstadisticas(sel, { facultadId, programaId, metrica });
+  const { datos, cargando, error, esJefe } = useEstadisticas(sel, { facultadId, programaId, metrica, estado });
   const propios = new Set(usuario?.programas ?? []);
   const programasVisibles = programas.filter((p) => (!facultadId || p.facultadId === facultadId) && (!esJefe || propios.has(p.id)));
   const { unidad } = METRICAS[metrica];
@@ -140,6 +142,7 @@ export default function PaginaEstadisticas() {
   const estados: Porcion[] = ref ? ESTADOS.map((e) => ({ etiqueta: ETIQUETA_ESTADO[e], valor: ref.estados[e], ...COLOR_ESTADO[e] })) : [];
   const transporte: Porcion[] = ref ? [...ref.transporte].sort((a, b) => b[1] - a[1]).map(([k, v], i) => ({ etiqueta: k, valor: v, ...COLOR_TRANSPORTE[i % COLOR_TRANSPORTE.length] })) : [];
 
+  const sufijo = estado ? ` ${PLURAL_ESTADO[estado]}` : ''; // «Salidas aprobadas»; sin filtro, «Salidas»
   const textoPeriodos = sel.length === 1 ? sel[0].nombre : `${sel.length} periodos`;
 
   // Una sola barra: título a la izquierda y todos los filtros a la derecha.
@@ -169,6 +172,7 @@ export default function PaginaEstadisticas() {
           opciones={facultades.map((f) => ({ value: f.id, label: f.sigla ?? f.nombre }))} />
       )}
       <SelectSimple filtro="Programa" value={programaId} vacio="Todos" onChange={setProgramaId} opciones={programasVisibles.map((p) => ({ value: p.id, label: p.nombre }))} />
+      <SelectSimple filtro="Estado" value={estado} vacio="Todos" onChange={(v) => setEstado(v as EstadoSolicitud | '')} opciones={ESTADOS.map((e) => ({ value: e, label: ETIQUETA_ESTADO[e] }))} />
       <ToggleGroup type="single" value={metrica} onValueChange={(v) => v && setMetrica(v as Metrica)} aria-label="Qué medir">
         {(Object.keys(METRICAS) as Metrica[]).map((m) => <ToggleGroupItem key={m} value={m} className="px-3 text-xs">{METRICAS[m].texto}</ToggleGroupItem>)}
       </ToggleGroup>
@@ -177,7 +181,7 @@ export default function PaginaEstadisticas() {
 
   return (
     <>
-      <EncabezadoPagina titulo="Estadísticas" subtitulo={esJefe ? 'Salidas y tutorías de sus programas. Cuentan solicitudes aprobadas, salvo donde se indica.' : 'Salidas y tutorías de todas las facultades. Cuentan solicitudes aprobadas, salvo donde se indica.'} acciones={filtros} />
+      <EncabezadoPagina titulo="Estadísticas" subtitulo={esJefe ? 'Salidas y tutorías de sus programas, en todos los estados; filtre por estado si lo necesita.' : 'Salidas y tutorías de todas las facultades, en todos los estados; filtre por estado si lo necesita.'} acciones={filtros} />
       <div className="space-y-5">
         {error && <Alert variant="destructive"><AlertDescription>{mensajeDeError(error)}</AlertDescription></Alert>}
         {cargando || !ref ? (
@@ -185,14 +189,14 @@ export default function PaginaEstadisticas() {
         ) : (
           <>
             <div className="escalonado grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
-              <Indicador periodos={datos} texto="Salidas aprobadas" icono={CalendarCheck} valores={datos.map((d) => d.aprobadas)} />
+              <Indicador periodos={datos} texto={`Salidas${sufijo}`} icono={CalendarCheck} valores={datos.map((d) => d.contadas)} />
               <Indicador periodos={datos} texto="Estudiantes" icono={Users} valores={datos.map((d) => d.estudiantes)} />
-              <Indicador periodos={datos} texto="Tutorías aprobadas" icono={GraduationCap} valores={datos.map((d) => d.tutoriasAprobadas)} />
+              <Indicador periodos={datos} texto={`Tutorías${sufijo}`} icono={GraduationCap} valores={datos.map((d) => d.tutoriasContadas)} />
               <Indicador periodos={datos} texto="Con transporte institucional" icono={Bus} valores={datos.map((d) => d.conTransporte)} />
             </div>
 
             <div className="grid gap-5 xl:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
-              <Panel titulo={`${METRICAS[metrica].texto} por mes`} nota="Mes del periodo en que sale cada solicitud aprobada."
+              <Panel titulo={`${METRICAS[metrica].texto} por mes`} nota={`Mes del periodo en que sale cada solicitud${estado ? ` (${PLURAL_ESTADO[estado]})` : ""}.`}
                 derecha={datos.length > 1 ? (
                   <ul className="flex flex-wrap gap-x-4 gap-y-1">
                     {datos.map((d, i) => <li key={d.periodo.id} className="flex items-center gap-1.5 text-xs text-muted-foreground"><span aria-hidden className={cn('size-2.5 rounded-full', colorSerie(i, datos.length).bg)} />{d.periodo.nombre}</li>)}
@@ -214,10 +218,10 @@ export default function PaginaEstadisticas() {
                 }>
                 {visibles.length
                   ? <Columnas categorias={visibles} series={seriesDim} unidad={unidad} />
-                  : <p className="py-10 text-center text-sm text-muted-foreground">Sin datos aprobados con estos filtros.</p>}
+                  : <p className="py-10 text-center text-sm text-muted-foreground">Sin datos con estos filtros.</p>}
               </Panel>
-              <Panel titulo="Tipo de transporte" nota={`Salidas aprobadas de ${ref.periodo.nombre}.`}>
-                <Dona porciones={transporte} centro="aprobadas" vacio="Sin salidas aprobadas." />
+              <Panel titulo="Tipo de transporte" nota={`Salidas${sufijo} de ${ref.periodo.nombre}.`}>
+                <Dona porciones={transporte} centro="salidas" vacio="Sin salidas con estos filtros." />
               </Panel>
             </div>
 
