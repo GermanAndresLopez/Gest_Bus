@@ -55,7 +55,11 @@ export const esquemaTutoria = z
     ciudades: z.array(z.string()).min(1, 'Seleccione al menos una ciudad'),
     lugar: z.string().trim().min(1, 'El lugar es obligatorio'),
     estudiantes: z
-      .array(z.object({ nombre: z.string().trim().min(1, 'Nombre obligatorio'), identificacion: z.string().nullable() }))
+      .array(z.object({
+        primerNombre: z.string().trim().min(1, 'Obligatorio'), segundoNombre: z.string().trim(),
+        primerApellido: z.string().trim().min(1, 'Obligatorio'), segundoApellido: z.string().trim(),
+        identificacion: z.string().nullable(),
+      }))
       .min(1, 'Registre al menos un estudiante'),
     fechaSalida: z.string().min(1, 'Indique la fecha de salida'),
     fechaRegreso: z.string().min(1, 'Indique la fecha de regreso'),

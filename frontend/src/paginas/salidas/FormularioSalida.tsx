@@ -13,6 +13,7 @@ import { ahoraIso, duracionSalida, inputLocalAIso, isoAInputLocal } from '../../
 import { programasDeDocente } from '../../dominio/utilidades';
 import { useAuth } from '../../auth/AuthContext';
 import { useAsignaturas, useDocentes, useObservaciones, usePeriodoActivo, useProgramas } from '../../hooks/useCatalogos';
+import { useSalirSinGuardar } from '../../hooks/useSalirSinGuardar';
 import { useCrearCatalogo } from '../../hooks/useCrearCatalogo';
 import { useTerritorio, type OpcionCiudad } from '../../hooks/useTerritorio';
 import { calcularRuta, geocodificarCiudad, textoDuracion, textoKm, type Ruta } from '../../servicios/lugares';
@@ -21,7 +22,7 @@ import { BotonIcono } from '../../componentes/BotonIcono';
 import { Campo, ReservaMensajes } from '../../componentes/Campo';
 import { Cargando, DialogoConfirmar } from '../../componentes/Comunes';
 import { VentanaEnContenido } from '../../componentes/VentanaEnContenido';
-import { Aparece, BarraPasos, Grupo, Paso, type DefPaso } from '../../componentes/PasosFormulario';
+import { Aparece, BarraPasos, EditarPaso, Filas, Grupo, Paso, type DefPaso } from '../../componentes/PasosFormulario';
 import { OpcionCaja } from '../../componentes/OpcionCaja';
 import { InfoRuta, SelectorLugar } from '../../componentes/SelectorLugar';
 import { AgregarDocente } from '../../componentes/DialogoDocente';
@@ -60,22 +61,6 @@ const rangoFechas = (salida: string, regreso: string) => {
   return `${FORMATO_DIA.format(s)} · ${FORMATO_HORA.format(s)} → ${mismoDia ? '' : `${FORMATO_DIA.format(r)} · `}${FORMATO_HORA.format(r)}`;
 };
 
-/** Lista ordenada «etiqueta · valor» del resumen: filas separadas por una línea, la etiqueta siempre en la misma columna. */
-function Filas({ filas }: { filas: [string, string][] }) {
-  return (
-    <dl className="divide-y divide-border/70 overflow-hidden rounded-xl bg-background">
-      {filas.map(([k, val]) => (
-        <div key={k + val} className="grid gap-x-4 px-3.5 py-1.5 sm:grid-cols-[5.5rem_1fr]">
-          <dt className="text-sm text-muted-foreground sm:pt-px">{k}</dt>
-          <dd className={cn('min-w-0 break-words text-[15px] font-medium leading-snug', k === 'Objetivo' && 'line-clamp-2')} title={k === 'Objetivo' ? val : undefined}>{val}</dd>
-        </div>
-      ))}
-    </dl>
-  );
-}
-const EditarPaso = ({ onClick }: { onClick: () => void }) => (
-  <button type="button" onClick={onClick} className="inline-flex items-center gap-1 text-sm font-medium text-primary hover:underline"><Pencil className="size-3.5" aria-hidden />Editar</button>
-);
 
 const VACIO: FormularioSalida = {
   programas: [], asignaturas: [], ciudades: [], docentes: [], lugar: '', lugarDetalle: null, objetivo: '', numEstudiantes: '' as unknown as number,
@@ -95,8 +80,6 @@ export default function FormularioSalida() {
   const subir = () => cuerpo.current?.scrollTo({ top: 0, behavior: 'smooth' });
   const [paso, setPaso] = useState(0);
   const [dir, setDir] = useState<1 | -1>(1);
-  const [confirmarSalir, setConfirmarSalir] = useState(false);
-  const [destinoPendiente, setDestinoPendiente] = useState<string | null>(null); // a dónde iba la persona (p. ej. una opción de la barra lateral)
   const [agregandoDocente, setAgregandoDocente] = useState(false);
   const [confirmarEnvio, setConfirmarEnvio] = useState(false); // «revise los datos» antes de registrar
   const [maxPaso, setMaxPaso] = useState(0);
@@ -254,25 +237,7 @@ export default function FormularioSalida() {
   const ultimo = paso === PASOS.length - 1;
   const irA = (i: number) => { setDir(i >= paso ? 1 : -1); setPaso(i); subir(); };
   // Si ya hay datos escritos, cerrar pide confirmar antes de descartarlos.
-  const cerrar = () => { if (isDirty) { setDestinoPendiente(null); setConfirmarSalir(true); } else navegar(-1); };
-
-  // Con cambios sin guardar, cualquier enlace de la aplicación (barra lateral, migas, barra inferior) pide confirmar antes de salir.
-  useEffect(() => {
-    if (!isDirty || guardar.isPending || guardar.isSuccess) return;
-    const alClic = (e: MouseEvent) => {
-      if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-      const a = (e.target as Element | null)?.closest?.('a[href]') as HTMLAnchorElement | null;
-      if (!a || a.target === '_blank' || a.origin !== window.location.origin) return;
-      if (a.pathname === window.location.pathname) return;
-      e.preventDefault(); e.stopPropagation();
-      setDestinoPendiente(a.pathname + a.search + a.hash);
-      setConfirmarSalir(true);
-    };
-    const alCerrarPestana = (e: BeforeUnloadEvent) => { e.preventDefault(); e.returnValue = ''; };
-    document.addEventListener('click', alClic, true);
-    window.addEventListener('beforeunload', alCerrarPestana);
-    return () => { document.removeEventListener('click', alClic, true); window.removeEventListener('beforeunload', alCerrarPestana); };
-  }, [isDirty, guardar.isPending, guardar.isSuccess]);
+  const { cerrar, dialogo: dialogoSalir } = useSalirSinGuardar(isDirty, guardar.isPending || guardar.isSuccess);
   const siguiente = async () => {
     if (!(await trigger(CAMPOS_PASO[paso], { shouldFocus: true }))) return;
     setMaxPaso((m) => Math.max(m, paso + 1));
@@ -513,12 +478,7 @@ export default function FormularioSalida() {
       mensaje="Verifique que todos los datos de la solicitud estén correctos. Una vez registrada, queda en espera de aprobación de Vicerrectoría."
       ocupado={bloqueado} onCancelar={() => setConfirmarEnvio(false)} onConfirmar={() => { setConfirmarEnvio(false); void enviar(); }}
     />
-    <DialogoConfirmar
-      abierto={confirmarSalir} titulo="¿Salir sin guardar?" colorConfirmar="error" textoConfirmar="Salir sin guardar" textoCancelar="Seguir editando"
-      mensaje="Si sale ahora, los cambios que hizo en la solicitud se eliminarán."
-      onCancelar={() => setConfirmarSalir(false)}
-      onConfirmar={() => { setConfirmarSalir(false); if (destinoPendiente) navegar(destinoPendiente); else navegar(-1); }}
-    />
+    {dialogoSalir}
     </>
   );
 }

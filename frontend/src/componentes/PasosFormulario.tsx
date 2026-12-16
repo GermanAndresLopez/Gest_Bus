@@ -1,6 +1,6 @@
 import { Children, type ReactNode } from 'react';
 import type { LucideIcon } from 'lucide-react';
-import { Check } from 'lucide-react';
+import { Check, Pencil } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 export interface DefPaso { titulo: string; icono: LucideIcon; /** Nombre breve para la barra de pasos, si el título no cabe. */ corto?: string }
@@ -94,3 +94,20 @@ export function Grupo({ titulo, descripcion, icono: Icono, accion, children }: {
     </div>
   );
 }
+
+/** Lista ordenada «etiqueta · valor» del resumen: filas separadas por una línea, la etiqueta siempre en la misma columna. */
+export function Filas({ filas }: { filas: [string, string][] }) {
+  return (
+    <dl className="divide-y divide-border/70 overflow-hidden rounded-xl bg-background">
+      {filas.map(([k, val]) => (
+        <div key={k + val} className="grid gap-x-4 px-3.5 py-1.5 sm:grid-cols-[5.5rem_1fr]">
+          <dt className="text-sm text-muted-foreground sm:pt-px">{k}</dt>
+          <dd className={cn('min-w-0 break-words text-[15px] font-medium leading-snug', k === 'Objetivo' && 'line-clamp-2')} title={k === 'Objetivo' ? val : undefined}>{val}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+export const EditarPaso = ({ onClick }: { onClick: () => void }) => (
+  <button type="button" onClick={onClick} className="inline-flex items-center gap-1 text-sm font-medium text-primary hover:underline"><Pencil className="size-3.5" aria-hidden />Editar</button>
+);
