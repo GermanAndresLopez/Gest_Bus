@@ -116,7 +116,7 @@ export interface NotificacionesRepo {
 }
 
 export interface AuditoriaRepo {
-  listar(f: { tabla?: string; desde?: string; hasta?: string; limite?: number }): Promise<RegistroAuditoria[]>;
+  listar(f: { tabla?: string; desde?: string; hasta?: string; limite?: number; desplazamiento?: number }): Promise<RegistroAuditoria[]>;
 }
 
 export interface Repositorios {

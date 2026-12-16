@@ -283,8 +283,8 @@ const notificacionesPhp: NotificacionesRepo = {
 };
 
 const auditoriaPhp: AuditoriaRepo = {
-  async listar({ tabla, desde, hasta, limite = 200 }) {
-    const filas = await api<any[]>('GET', '/auditoria', undefined, { tabla, desde, hasta, limite });
+  async listar({ tabla, desde, hasta, limite = 200, desplazamiento = 0 }) {
+    const filas = await api<any[]>('GET', '/auditoria', undefined, { tabla, desde, hasta, limite, desplazamiento });
     return filas.map((f): RegistroAuditoria => ({
       id: f.id, usuarioId: f.usuario_id, usuarioNombre: f.usuario_nombre, accion: f.accion, tabla: f.tabla,
       registroId: f.registro_id, detalle: f.detalle, createdAt: f.created_at,

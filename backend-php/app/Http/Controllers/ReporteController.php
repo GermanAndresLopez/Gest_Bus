@@ -139,7 +139,7 @@ class ReporteController extends Controller
             $p[] = Fechas::aDb((string) $r->query('hasta'));
         }
         $limite = max(1, min(1000, (int) ($r->query('limite') ?: 200)));
-        $sql .= ' ORDER BY a.created_at DESC LIMIT ' . $limite;
+        $sql .= ' ORDER BY a.created_at DESC LIMIT ' . $limite . ' OFFSET ' . max(0, (int) $r->query('desplazamiento'));
         return response()->json(array_map(function ($f) {
             return ['id' => $f['id'], 'usuario_id' => $f['usuario_id'], 'usuario_nombre' => $f['usuario_nombre'], 'accion' => $f['accion'], 'tabla' => $f['tabla'],
                 'registro_id' => $f['registro_id'], 'detalle' => $f['detalle'] ? json_decode($f['detalle'], true) : null, 'created_at' => Fechas::aIso($f['created_at'])];

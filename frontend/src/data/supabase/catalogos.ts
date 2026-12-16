@@ -128,8 +128,8 @@ export const usuariosSupabase: UsuariosRepo = {
 };
 
 export const auditoriaSupabase: AuditoriaRepo = {
-  async listar({ tabla, desde, hasta, limite = 200 }) {
-    let q = supabase.from('auditoria').select('*').order('created_at', { ascending: false }).limit(limite);
+  async listar({ tabla, desde, hasta, limite = 200, desplazamiento = 0 }) {
+    let q = supabase.from('auditoria').select('*').order('created_at', { ascending: false }).range(desplazamiento, desplazamiento + limite - 1);
     if (tabla) q = q.eq('tabla', tabla);
     if (desde) q = q.gte('created_at', desde);
     if (hasta) q = q.lte('created_at', hasta);
